@@ -41,6 +41,12 @@ def test_main_window_tabs_and_charts_render(qapp: QApplication, tmp_path: Path) 
     window.show()
     qapp.processEvents()
 
+    # Проверка переключения страниц в боковой панели навигации
+    for idx in range(4):
+        window.switch_page(idx)
+        qapp.processEvents()
+        assert window._stack.currentIndex() == idx
+
     # На чистом старте 16 упражнений и 0 тренировок
     assert window._exercises_tab._table.rowCount() == 16
     assert window._journal_tab._workouts_table.rowCount() == 0

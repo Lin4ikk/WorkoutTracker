@@ -6,7 +6,6 @@ from datetime import date, timedelta
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QDateEdit,
     QFrame,
     QHBoxLayout,
@@ -23,7 +22,13 @@ from PySide6.QtWidgets import (
 
 from src.domain.models import Workout
 from src.storage.repository import WorkoutRepository
-from .widgets import create_kpi_card, from_qdate, style_table, to_qdate
+from .widgets import (
+    MuscleBadgeDelegate,
+    create_kpi_card,
+    from_qdate,
+    style_table,
+    to_qdate,
+)
 from .workout_dialog import WorkoutDialog
 
 
@@ -36,6 +41,41 @@ class JournalTab(QWidget):
         super().__init__(parent)
         self._repo = repo
         self._workouts: list[Workout] = []
+
+        # Заголовок страницы + главные кнопки действий
+        header_row = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+        page_title = QLabel("Журнал тренировок")
+        page_title.setObjectName("PageTitle")
+        page_sub = QLabel("Создавайте тренировки с подходами, отслеживайте расход ккал и историю за период")
+        page_sub.setObjectName("PageSubtitle")
+        title_box.addWidget(page_title)
+        title_box.addWidget(page_sub)
+
+        new_btn = QPushButton("+ Новая тренировка")
+        new_btn.setObjectName("PrimaryButton")
+        new_btn.clicked.connect(self._create_workout)
+
+        edit_btn = QPushButton("Редактировать")
+        edit_btn.clicked.connect(self._edit_selected)
+
+        del_btn = QPushButton("Удалить")
+        del_btn.setObjectName("DangerButton")
+        del_btn.clicked.connect(self._delete_selected)
+
+        header_row.addLayout(title_box)
+        header_row.addStretch()
+        header_row.addWidget(edit_btn)
+        header_row.addWidget(del_btn)
+        header_row.addWidget(new_btn)
+
+        # Карточка фильтрации периода
+        filter_card = QFrame()
+        filter_card.setObjectName("ToolbarCard")
+        toolbar = QHBoxLayout(filter_card)
+        toolbar.setContentsMargins(14, 10, 14, 10)
+        toolbar.setSpacing(8)
 
         today = date.today()
         self._from_edit = QDateEdit()
@@ -51,46 +91,36 @@ class JournalTab(QWidget):
         self._to_edit.dateChanged.connect(self.refresh)
 
         btn_7d = QPushButton("7 дней")
+        btn_7d.setObjectName("PillButton")
         btn_7d.clicked.connect(lambda: self._apply_preset_days(7))
 
         btn_30d = QPushButton("30 дней")
+        btn_30d.setObjectName("PillButton")
         btn_30d.clicked.connect(lambda: self._apply_preset_days(30))
 
         btn_all = QPushButton("Всё время")
+        btn_all.setObjectName("PillButton")
         btn_all.clicked.connect(self._apply_all_time)
 
-        new_btn = QPushButton("+ Новая тренировка")
-        new_btn.setObjectName("PrimaryButton")
-        new_btn.clicked.connect(self._create_workout)
-
-        edit_btn = QPushButton("Редактировать")
-        edit_btn.clicked.connect(self._edit_selected)
-
-        del_btn = QPushButton("Удалить")
-        del_btn.setObjectName("DangerButton")
-        del_btn.clicked.connect(self._delete_selected)
-
         demo_btn = QPushButton("Демо-данные")
+        demo_btn.setObjectName("PillButton")
         demo_btn.setToolTip("Добавить 7 демонстрационных тренировок за последние 14 дней")
         demo_btn.clicked.connect(self._seed_demo)
 
-        toolbar = QHBoxLayout()
         toolbar.addWidget(QLabel("Период с:"))
         toolbar.addWidget(self._from_edit)
         toolbar.addWidget(QLabel("по:"))
         toolbar.addWidget(self._to_edit)
+        toolbar.addSpacing(8)
         toolbar.addWidget(btn_7d)
         toolbar.addWidget(btn_30d)
         toolbar.addWidget(btn_all)
         toolbar.addStretch()
         toolbar.addWidget(demo_btn)
-        toolbar.addWidget(new_btn)
-        toolbar.addWidget(edit_btn)
-        toolbar.addWidget(del_btn)
 
         # KPI строка за период
         kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(10)
+        kpi_row.setSpacing(12)
         card1, self._kpi_count = create_kpi_card("Тренировок за период", accent="Blue")
         card2, self._kpi_sets = create_kpi_card("Всего подходов", accent="Purple")
         card3, self._kpi_minutes = create_kpi_card("Суммарное время", accent="Amber")
@@ -115,7 +145,7 @@ class JournalTab(QWidget):
         details_box = QFrame()
         details_box.setObjectName("Card")
         details_layout = QVBoxLayout(details_box)
-        details_layout.setContentsMargins(14, 12, 14, 12)
+        details_layout.setContentsMargins(16, 14, 16, 14)
         details_layout.setSpacing(8)
 
         self._detail_title = QLabel("Выберите тренировку в списке выше для просмотра подходов")
@@ -128,6 +158,7 @@ class JournalTab(QWidget):
             ["Упражнение", "Группа мышц", "Подходы", "Повт.", "Вес (кг)", "Время (мин)", "Ккал"]
         )
         style_table(self._entries_table)
+        self._entries_table.setItemDelegateForColumn(1, MuscleBadgeDelegate(self._entries_table))
         e_header = self._entries_table.horizontalHeader()
         e_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for col in range(1, 7):
@@ -140,12 +171,13 @@ class JournalTab(QWidget):
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.addWidget(self._workouts_table)
         splitter.addWidget(details_box)
-        splitter.setSizes([320, 240])
+        splitter.setSizes([310, 250])
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(10)
-        layout.addLayout(toolbar)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        layout.addLayout(header_row)
+        layout.addWidget(filter_card)
         layout.addLayout(kpi_row)
         layout.addWidget(splitter, stretch=1)
 
@@ -267,7 +299,7 @@ class JournalTab(QWidget):
             QMessageBox.warning(
                 self,
                 "Пустой справочник",
-                "Сначала добавьте хотя бы одно упражнение на вкладке «Справочник упражнений».",
+                "Сначала добавьте хотя бы одно упражнение в разделе «Справочник упражнений».",
             )
             return
 
