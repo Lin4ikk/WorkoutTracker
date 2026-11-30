@@ -110,3 +110,5 @@ WorkoutTracker/
 - [06_Test_Plan_and_Cases.md](docs/06_Test_Plan_and_Cases.md) — тест-план и тест-кейсы
 - [07_Bug_Tracker_and_Git_Workflow.md](docs/07_Bug_Tracker_and_Git_Workflow.md) — баг-трекер и регламент Git/PR
 - [08_User_Manual_and_Demo.md](docs/08_User_Manual_and_Demo.md) — руководство пользователя и сценарий защиты
+- [09_Test_Report.md](docs/09_Test_Report.md) — официальный отчёт о тестировании с протоколом `pytest`
+- **Готовые файлы Word (`.docx`) для сдачи:** в папке [docs/docx/](docs/docx/) находятся все документы по отдельности и единый сводный отчёт `00_Полный_отчёт_по_проекту.docx`.
