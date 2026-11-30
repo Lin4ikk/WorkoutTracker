@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
     QDoubleSpinBox,
-    QFormLayout,
     QFrame,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -46,14 +46,74 @@ class GoalsTab(QWidget):
         self._repo = repo
         self._loading = True
 
-        # Левая карточка: параметры и выбор одной из 3 целей
+        # Заголовок страницы
+        header_row = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+        page_title = QLabel("Цели и суточная норма")
+        page_title.setObjectName("PageTitle")
+        page_sub = QLabel("Расчёт базового обмена (BMR), TDEE и тренировочного ориентира под выбранную цель")
+        page_sub.setObjectName("PageSubtitle")
+        title_box.addWidget(page_title)
+        title_box.addWidget(page_sub)
+
+        save_btn = QPushButton("Сохранить профиль и цель")
+        save_btn.setObjectName("PrimaryButton")
+        save_btn.clicked.connect(self._save_profile)
+
+        header_row.addLayout(title_box)
+        header_row.addStretch()
+        header_row.addWidget(save_btn)
+
+        # Горизонтальные карточки выбора из 3 целей
+        goals_row = QHBoxLayout()
+        goals_row.setSpacing(12)
+        self._goal_btn_group = QButtonGroup(self)
+        self._goal_radios: dict[GoalType, QRadioButton] = {}
+        self._goal_cards: dict[GoalType, QFrame] = {}
+
+        goal_meta = {
+            GoalType.LOSE: ("−400 ккал/сут", "Дефицит калорий и 1800 ккал/нед тренировок"),
+            GoalType.MAINTAIN: ("Баланс TDEE", "Поддержание веса и 1200 ккал/нед тренировок"),
+            GoalType.GAIN: ("+350 ккал/сут", "Профицит для массы и 1400 ккал/нед тренировок"),
+        }
+        for goal in (GoalType.LOSE, GoalType.MAINTAIN, GoalType.GAIN):
+            card = QFrame()
+            card.setObjectName("GoalOptionCard")
+            card.setCursor(Qt.CursorShape.PointingHandCursor)
+            c_layout = QVBoxLayout(card)
+            c_layout.setContentsMargins(14, 12, 14, 12)
+            c_layout.setSpacing(4)
+
+            radio = QRadioButton(GOAL_LABELS_RU[goal])
+            badge = QLabel(goal_meta[goal][0])
+            badge.setStyleSheet("color: #2563EB; font-size: 12px; font-weight: 700;")
+            hint = QLabel(goal_meta[goal][1])
+            hint.setObjectName("MutedLabel")
+            hint.setWordWrap(True)
+
+            c_layout.addWidget(radio)
+            c_layout.addWidget(badge)
+            c_layout.addWidget(hint)
+
+            self._goal_radios[goal] = radio
+            self._goal_cards[goal] = card
+            self._goal_btn_group.addButton(radio)
+            radio.toggled.connect(self._on_inputs_changed)
+            card.installEventFilter(self)
+            goals_row.addWidget(card, stretch=1)
+
+        # Нижняя сетка: слева параметры профиля, справа расчёты и прогресс
+        bottom_row = QHBoxLayout()
+        bottom_row.setSpacing(14)
+
         left_card = QFrame()
         left_card.setObjectName("Card")
         left_layout = QVBoxLayout(left_card)
         left_layout.setContentsMargins(18, 16, 18, 16)
         left_layout.setSpacing(12)
 
-        form_title = QLabel("Параметры пользователя и выбор цели")
+        form_title = QLabel("Антропометрия и активность")
         form_title.setObjectName("SectionTitle")
         left_layout.addWidget(form_title)
 
@@ -80,60 +140,43 @@ class GoalsTab(QWidget):
         for level, label in ACTIVITY_LABELS_RU.items():
             self._activity_combo.addItem(label, level)
 
-        form = QFormLayout()
-        form.setSpacing(10)
-        form.addRow("Пол:", self._sex_combo)
-        form.addRow("Возраст:", self._age_spin)
-        form.addRow("Рост:", self._height_spin)
-        form.addRow("Текущий вес:", self._weight_spin)
-        form.addRow("Активность:", self._activity_combo)
-        left_layout.addLayout(form)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(10)
+        grid.addWidget(QLabel("Пол:"), 0, 0)
+        grid.addWidget(QLabel("Возраст:"), 0, 1)
+        grid.addWidget(self._sex_combo, 1, 0)
+        grid.addWidget(self._age_spin, 1, 1)
 
-        goal_group = QGroupBox("Цель программы")
-        goal_layout = QVBoxLayout(goal_group)
-        goal_layout.setSpacing(6)
-        self._goal_btn_group = QButtonGroup(self)
-        self._goal_radios: dict[GoalType, QRadioButton] = {}
-        goal_hints = {
-            GoalType.LOSE: "Похудеть  (−400 ккал/сут)",
-            GoalType.MAINTAIN: "Сохранить  (баланс TDEE)",
-            GoalType.GAIN: "Набрать  (+350 ккал/сут)",
-        }
-        for goal in (GoalType.LOSE, GoalType.MAINTAIN, GoalType.GAIN):
-            radio = QRadioButton(goal_hints[goal])
-            self._goal_radios[goal] = radio
-            self._goal_btn_group.addButton(radio)
-            goal_layout.addWidget(radio)
-            radio.toggled.connect(self._on_inputs_changed)
-        left_layout.addWidget(goal_group)
+        grid.addWidget(QLabel("Рост:"), 2, 0)
+        grid.addWidget(QLabel("Текущий вес:"), 2, 1)
+        grid.addWidget(self._height_spin, 3, 0)
+        grid.addWidget(self._weight_spin, 3, 1)
 
-        save_btn = QPushButton("Сохранить профиль и цель")
-        save_btn.setObjectName("PrimaryButton")
-        save_btn.clicked.connect(self._save_profile)
+        grid.addWidget(QLabel("Уровень активности:"), 4, 0, 1, 2)
+        grid.addWidget(self._activity_combo, 5, 0, 1, 2)
+        left_layout.addLayout(grid)
 
         self._save_status = QLabel("")
         self._save_status.setStyleSheet("color: #059669; font-weight: 600;")
-
-        left_layout.addWidget(save_btn)
         left_layout.addWidget(self._save_status)
         left_layout.addStretch()
 
-        # Правая карточка: расчёт нормы и недельный прогресс по тренировкам
         right_card = QFrame()
         right_card.setObjectName("Card")
         right_layout = QVBoxLayout(right_card)
         right_layout.setContentsMargins(18, 16, 18, 16)
         right_layout.setSpacing(14)
 
-        result_title = QLabel("Расчёт суточной нормы и ориентира тренировок")
+        result_title = QLabel("Персональная норма калорий")
         result_title.setObjectName("SectionTitle")
         right_layout.addWidget(result_title)
 
         kpi_row = QHBoxLayout()
         kpi_row.setSpacing(10)
-        c_bmr, self._bmr_val = create_kpi_card("Базовый обмен (BMR)", accent="Blue")
-        c_tdee, self._tdee_val = create_kpi_card("Поддержание (TDEE)", accent="Purple")
-        c_target, self._target_val = create_kpi_card("Целевая норма питания", accent="Green")
+        c_bmr, self._bmr_val = create_kpi_card("Базовый обмен (BMR)", accent="Blue", icon_kind="clock")
+        c_tdee, self._tdee_val = create_kpi_card("Поддержание (TDEE)", accent="Purple", icon_kind="analytics")
+        c_target, self._target_val = create_kpi_card("Целевая норма", accent="Green", icon_kind="goals")
         for c in (c_bmr, c_tdee, c_target):
             kpi_row.addWidget(c)
         right_layout.addLayout(kpi_row)
@@ -158,20 +201,23 @@ class GoalsTab(QWidget):
         right_layout.addWidget(progress_box)
 
         formula_note = QLabel(
-            "Методика расчёта: BMR по формуле Миффлина — Сан-Жеора, TDEE = BMR × коэффициент активности. "
-            "Для цели «Похудеть» применяется дефицит −400 ккал/сут, «Сохранить» — 0 ккал, "
-            "«Набрать» — профицит +350 ккал/сут."
+            "Формула Миффлина — Сан-Жеора: TDEE = BMR × активность. "
+            "«Похудеть»: −400 ккал/сут • «Сохранить»: 0 ккал • «Набрать»: +350 ккал/сут."
         )
         formula_note.setWordWrap(True)
         formula_note.setObjectName("MutedLabel")
         right_layout.addWidget(formula_note)
         right_layout.addStretch()
 
-        root = QHBoxLayout(self)
-        root.setContentsMargins(6, 6, 6, 6)
+        bottom_row.addWidget(left_card, stretch=2)
+        bottom_row.addWidget(right_card, stretch=3)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(12)
-        root.addWidget(left_card, stretch=2)
-        root.addWidget(right_card, stretch=3)
+        root.addLayout(header_row)
+        root.addLayout(goals_row)
+        root.addLayout(bottom_row, stretch=1)
 
         for widget in (self._sex_combo, self._activity_combo):
             widget.currentIndexChanged.connect(self._on_inputs_changed)
@@ -199,6 +245,14 @@ class GoalsTab(QWidget):
         """Обновляет расчёт нормы и прогресс по журналу без сброса полей формы."""
         self._recalculate_preview()
 
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            for goal, card in self._goal_cards.items():
+                if watched is card:
+                    self._goal_radios[goal].setChecked(True)
+                    return True
+        return super().eventFilter(watched, event)
+
     @staticmethod
     def _set_combo_by_data(combo: QComboBox, target: object) -> None:
         for idx in range(combo.count()):
@@ -211,6 +265,12 @@ class GoalsTab(QWidget):
             if radio.isChecked():
                 return goal
         return GoalType.MAINTAIN
+
+    def _update_goal_card_styles(self, active_goal: GoalType) -> None:
+        for goal, card in self._goal_cards.items():
+            card.setObjectName("GoalOptionCardSelected" if goal == active_goal else "GoalOptionCard")
+            card.style().unpolish(card)
+            card.style().polish(card)
 
     def _collect_profile(self) -> UserProfile:
         sex = self._sex_combo.currentData()
@@ -227,7 +287,7 @@ class GoalsTab(QWidget):
     def _on_inputs_changed(self) -> None:
         if self._loading:
             return
-        self._save_status.setText("Параметры изменены — нажмите «Сохранить профиль и цель»")
+        self._save_status.setText("Есть несохранённые изменения — нажмите «Сохранить профиль и цель»")
         self._save_status.setStyleSheet("color: #D97706; font-weight: 600;")
         self._recalculate_preview()
 
@@ -241,6 +301,7 @@ class GoalsTab(QWidget):
 
     def _recalculate_preview(self) -> None:
         profile = self._collect_profile()
+        self._update_goal_card_styles(profile.goal)
         norm = calculate_norm(profile)
 
         self._bmr_val.setText(f"{norm.bmr_kcal:.0f} ккал")

@@ -80,16 +80,17 @@ WorkoutTracker/
 │   │   ├── database.py          # Схема SQLite и подключение
 │   │   └── repository.py        # CRUD-репозиторий и демо-генератор
 │   └── ui/
-│       ├── main_window.py       # Главное окно с 4 вкладками и меню
-│       ├── journal_tab.py       # Вкладка «Журнал и тренировка»
-│       ├── exercises_tab.py     # Вкладка «Справочник упражнений»
-│       ├── goals_tab.py         # Вкладка «Цели и норма»
-│       ├── analytics_tab.py     # Вкладка «Аналитика и графики»
+│       ├── main_window.py       # Главное окно с боковой панелью навигации и меню
+│       ├── icons.py             # Векторные иконки на QPainter
+│       ├── journal_tab.py       # Раздел «Журнал и тренировка»
+│       ├── exercises_tab.py     # Раздел «Справочник упражнений»
+│       ├── goals_tab.py         # Раздел «Цели и норма»
+│       ├── analytics_tab.py     # Раздел «Аналитика и графики»
 │       ├── workout_dialog.py    # Диалог создания/редактирования тренировки
 │       ├── exercise_dialog.py   # Диалог создания/редактирования упражнения
 │       ├── chart_widget.py      # Графики по дням и группам мышц (QPainter)
-│       ├── widgets.py           # Общие KPI-карточки и утилиты дат
-│       └── styles.py            # Тема оформления QSS
+│       ├── widgets.py           # KPI-карточки, цветные бейджи и утилиты дат
+│       └── styles.py            # Светлая палитра и тема оформления QSS
 ├── tests/                       # Автотесты pytest
 └── docs/                        # Проектная документация (Vision & Scope, SRS, Design, Scrum, QA)
 ```

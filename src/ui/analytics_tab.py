@@ -6,7 +6,6 @@ from datetime import date, timedelta
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QDateEdit,
     QFrame,
     QHBoxLayout,
@@ -32,6 +31,26 @@ class AnalyticsTab(QWidget):
         super().__init__(parent)
         self._repo = repo
 
+        # Заголовок страницы
+        header_row = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title_box.setSpacing(2)
+        page_title = QLabel("Аналитика и графики")
+        page_title.setObjectName("PageTitle")
+        page_sub = QLabel("Динамика расхода калорий по дням и распределение нагрузки по группам мышц")
+        page_sub.setObjectName("PageSubtitle")
+        title_box.addWidget(page_title)
+        title_box.addWidget(page_sub)
+        header_row.addLayout(title_box)
+        header_row.addStretch()
+
+        # Карточка выбора периода
+        filter_card = QFrame()
+        filter_card.setObjectName("ToolbarCard")
+        toolbar = QHBoxLayout(filter_card)
+        toolbar.setContentsMargins(14, 10, 14, 10)
+        toolbar.setSpacing(8)
+
         today = date.today()
         self._from_edit = QDateEdit()
         self._from_edit.setCalendarPopup(True)
@@ -46,24 +65,27 @@ class AnalyticsTab(QWidget):
         self._to_edit.dateChanged.connect(self.refresh)
 
         btn_7 = QPushButton("7 дней")
+        btn_7.setObjectName("PillButton")
         btn_7.clicked.connect(lambda: self._set_days(7))
         btn_14 = QPushButton("14 дней")
+        btn_14.setObjectName("PillButton")
         btn_14.clicked.connect(lambda: self._set_days(14))
         btn_30 = QPushButton("30 дней")
+        btn_30.setObjectName("PillButton")
         btn_30.clicked.connect(lambda: self._set_days(30))
 
-        toolbar = QHBoxLayout()
-        toolbar.addWidget(QLabel("Аналитика с:"))
+        toolbar.addWidget(QLabel("Период с:"))
         toolbar.addWidget(self._from_edit)
         toolbar.addWidget(QLabel("по:"))
         toolbar.addWidget(self._to_edit)
+        toolbar.addSpacing(8)
         toolbar.addWidget(btn_7)
         toolbar.addWidget(btn_14)
         toolbar.addWidget(btn_30)
         toolbar.addStretch()
 
         kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(10)
+        kpi_row.setSpacing(12)
         c1, self._kpi_workouts = create_kpi_card("Тренировок", accent="Blue")
         c2, self._kpi_calories = create_kpi_card("Сожжено калорий", accent="Green")
         c3, self._kpi_minutes = create_kpi_card("Общее время", accent="Amber")
@@ -76,14 +98,14 @@ class AnalyticsTab(QWidget):
         daily_frame = QFrame()
         daily_frame.setObjectName("Card")
         daily_box = QVBoxLayout(daily_frame)
-        daily_box.setContentsMargins(10, 10, 10, 10)
+        daily_box.setContentsMargins(12, 12, 12, 12)
         self._daily_chart = DailyCaloriesChart()
         daily_box.addWidget(self._daily_chart)
 
         muscle_frame = QFrame()
         muscle_frame.setObjectName("Card")
         muscle_box = QVBoxLayout(muscle_frame)
-        muscle_box.setContentsMargins(10, 10, 10, 10)
+        muscle_box.setContentsMargins(12, 12, 12, 12)
         self._muscle_chart = MuscleGroupChart()
         muscle_box.addWidget(self._muscle_chart)
 
@@ -95,16 +117,17 @@ class AnalyticsTab(QWidget):
             ["Группа мышц", "Калории (ккал)", "Доля (%)", "Подходов", "Время (мин)"]
         )
         style_table(self._muscle_table)
-        self._muscle_table.setMaximumHeight(200)
+        self._muscle_table.setMaximumHeight(190)
         m_header = self._muscle_table.horizontalHeader()
         m_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for col in range(1, 5):
             m_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(10)
-        layout.addLayout(toolbar)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        layout.addLayout(header_row)
+        layout.addWidget(filter_card)
         layout.addLayout(kpi_row)
         layout.addLayout(charts_row, stretch=1)
         layout.addWidget(self._muscle_table)

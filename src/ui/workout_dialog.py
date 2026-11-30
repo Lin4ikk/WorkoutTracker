@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from src.domain.calculations import calculate_entry_calories
 from src.domain.models import Exercise, Workout, WorkoutEntry
-from .widgets import style_table
+from .widgets import MuscleBadgeDelegate, style_table
 
 
 class WorkoutDialog(QDialog):
@@ -136,6 +136,7 @@ class WorkoutDialog(QDialog):
             ["Упражнение", "Группа мышц", "Подходы", "Повт.", "Вес (кг)", "Минуты", "Ккал"]
         )
         style_table(self._table)
+        self._table.setItemDelegateForColumn(1, MuscleBadgeDelegate(self._table))
         d_header = self._table.horizontalHeader()
         d_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         for col in range(1, 7):
