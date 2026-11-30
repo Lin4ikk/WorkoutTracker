@@ -3,7 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QTabWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from src.domain.models import GOAL_LABELS_RU
 from src.storage.repository import WorkoutRepository
@@ -14,13 +23,40 @@ from .journal_tab import JournalTab
 
 
 class MainWindow(QMainWindow):
-    """Корневое окно, объединяющее журнал, справочник, цели и графики."""
+    """Корневое окно, объединяющее шапку, журнал, справочник, цели и графики."""
 
     def __init__(self, repo: WorkoutRepository) -> None:
         super().__init__()
         self._repo = repo
         self.setWindowTitle("Дневник тренировок — Учёт тренировок и упражнений")
-        self.resize(1120, 740)
+        self.resize(1180, 780)
+
+        central = QWidget()
+        root_layout = QVBoxLayout(central)
+        root_layout.setContentsMargins(14, 12, 14, 10)
+        root_layout.setSpacing(10)
+
+        # Верхняя шапка приложения
+        header = QFrame()
+        header.setObjectName("HeaderBar")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(18, 12, 18, 12)
+
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
+        title_lbl = QLabel("Дневник тренировок")
+        title_lbl.setObjectName("HeaderTitle")
+        subtitle_lbl = QLabel("Справочник упражнений • Подходы и калории • Нормы под цель • Аналитика")
+        subtitle_lbl.setObjectName("HeaderSubtitle")
+        title_col.addWidget(title_lbl)
+        title_col.addWidget(subtitle_lbl)
+
+        self._goal_badge = QLabel()
+        self._goal_badge.setObjectName("GoalBadge")
+
+        header_layout.addLayout(title_col)
+        header_layout.addStretch()
+        header_layout.addWidget(self._goal_badge)
 
         self._tabs = QTabWidget()
         self._journal_tab = JournalTab(self._repo)
@@ -32,7 +68,10 @@ class MainWindow(QMainWindow):
         self._tabs.addTab(self._exercises_tab, "Справочник упражнений")
         self._tabs.addTab(self._goals_tab, "Цели и норма")
         self._tabs.addTab(self._analytics_tab, "Аналитика и графики")
-        self.setCentralWidget(self._tabs)
+
+        root_layout.addWidget(header)
+        root_layout.addWidget(self._tabs, stretch=1)
+        self.setCentralWidget(central)
 
         self._journal_tab.workouts_changed.connect(self._on_data_updated)
         self._exercises_tab.exercises_changed.connect(self._on_data_updated)
@@ -77,9 +116,11 @@ class MainWindow(QMainWindow):
         ex_count = len(self._repo.list_exercises())
         w_count = len(self._repo.list_workouts())
         profile = self._repo.get_profile()
+        goal_text = GOAL_LABELS_RU[profile.goal]
+        self._goal_badge.setText(f"Цель: {goal_text}")
         self.statusBar().showMessage(
-            f"Справочник: {ex_count} упр.  |  Тренировок в журнале: {w_count}  |  "
-            f"Цель: {GOAL_LABELS_RU[profile.goal]}  |  БД: {self._repo.db_path}"
+            f"Справочник: {ex_count} упр.  •  Тренировок в журнале: {w_count}  •  "
+            f"Цель: {goal_text}  •  БД: {self._repo.db_path}"
         )
 
     def _show_about(self) -> None:

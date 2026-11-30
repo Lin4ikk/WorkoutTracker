@@ -40,4 +40,4 @@
 ## 3. Результаты автоматического прогона
 
 Команда запуска: `.\.venv\Scripts\python.exe -m pytest -v`  
-Итог последнего прогона: **11 passed in 0.91s** (`tests/test_domain.py`: 5/5, `tests/test_repository.py`: 4/4, `tests/test_ui_smoke.py`: 2/2).
+Итог последнего прогона: **12 passed** (`tests/test_domain.py`: 5/5, `tests/test_repository.py`: 4/4, `tests/test_ui_smoke.py`: 3/3).

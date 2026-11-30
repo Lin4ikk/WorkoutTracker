@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 from src.domain.models import GoalType
 from src.storage.repository import WorkoutRepository
 from src.ui.main_window import MainWindow
+from src.ui.styles import apply_app_theme
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +21,17 @@ def qapp() -> QApplication:
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
+    apply_app_theme(app)
     return app
+
+
+def test_theme_enforces_high_contrast_light_palette(qapp: QApplication) -> None:
+    from PySide6.QtGui import QPalette
+
+    palette = qapp.palette()
+    assert palette.color(QPalette.ColorRole.WindowText).name().lower() == "#0f172a"
+    assert palette.color(QPalette.ColorRole.Text).name().lower() == "#0f172a"
+    assert palette.color(QPalette.ColorRole.Base).name().lower() == "#ffffff"
 
 
 def test_main_window_tabs_and_charts_render(qapp: QApplication, tmp_path: Path) -> None:
