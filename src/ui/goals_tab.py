@@ -315,10 +315,14 @@ class GoalsTab(QWidget):
         self._desc_label.setText(norm.goal_description)
 
         today = date.today()
-        week_workouts = self._repo.list_workouts(
-            start_date=today - timedelta(days=6),
-            end_date=today,
-        )
+        week_workouts = [
+            w
+            for w in self._repo.list_workouts(
+                start_date=today - timedelta(days=6),
+                end_date=today,
+            )
+            if w.is_completed
+        ]
         burned_7d = sum(w.total_calories for w in week_workouts)
         target_7d = norm.weekly_workout_target_kcal
         pct = min(100, int(round((burned_7d / target_7d) * 100))) if target_7d > 0 else 0

@@ -265,6 +265,8 @@ class WorkoutRepository:
         title: str,
         notes: str,
         entries: Sequence[WorkoutEntry],
+        *,
+        is_completed: bool = True,
     ) -> Workout:
         """Сохраняет тренировку вместе с её подходами в одной транзакции."""
         now_iso = datetime.now().isoformat(timespec="seconds")
@@ -275,18 +277,20 @@ class WorkoutRepository:
             notes=notes,
             entries=tuple(entries),
             created_at=now_iso,
+            is_completed=is_completed,
         )
 
         with connect(self.db_path) as conn:
             cursor = conn.execute(
                 """
-                INSERT INTO workouts (workout_date, title, notes, created_at)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO workouts (workout_date, title, notes, is_completed, created_at)
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 (
                     validated.workout_date.isoformat(),
                     validated.title,
                     validated.notes,
+                    1 if validated.is_completed else 0,
                     validated.created_at,
                 ),
             )
@@ -301,6 +305,7 @@ class WorkoutRepository:
             notes=validated.notes,
             entries=saved_entries,
             created_at=validated.created_at,
+            is_completed=validated.is_completed,
         )
 
     def update_workout(
@@ -310,12 +315,15 @@ class WorkoutRepository:
         title: str,
         notes: str,
         entries: Sequence[WorkoutEntry],
+        *,
+        is_completed: bool | None = None,
     ) -> Workout:
         """Обновляет тренировку и заменяет список её подходов."""
         existing = self.get_workout(workout_id)
         if existing is None:
             raise KeyError(f"Тренировка с id={workout_id} не найдена.")
 
+        final_completed = existing.is_completed if is_completed is None else is_completed
         validated = Workout(
             id=workout_id,
             workout_date=workout_date,
@@ -323,19 +331,21 @@ class WorkoutRepository:
             notes=notes,
             entries=tuple(entries),
             created_at=existing.created_at,
+            is_completed=final_completed,
         )
 
         with connect(self.db_path) as conn:
             conn.execute(
                 """
                 UPDATE workouts
-                SET workout_date = ?, title = ?, notes = ?
+                SET workout_date = ?, title = ?, notes = ?, is_completed = ?
                 WHERE id = ?
                 """,
                 (
                     validated.workout_date.isoformat(),
                     validated.title,
                     validated.notes,
+                    1 if validated.is_completed else 0,
                     workout_id,
                 ),
             )
@@ -350,6 +360,30 @@ class WorkoutRepository:
             notes=validated.notes,
             entries=saved_entries,
             created_at=validated.created_at,
+            is_completed=validated.is_completed,
+        )
+
+    def set_workout_completed(self, workout_id: int, is_completed: bool) -> Workout:
+        """Переключает отметку выполнения тренировки в один клик."""
+        existing = self.get_workout(workout_id)
+        if existing is None:
+            raise KeyError(f"Тренировка с id={workout_id} не найдена.")
+
+        with connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE workouts SET is_completed = ? WHERE id = ?",
+                (1 if is_completed else 0, workout_id),
+            )
+            conn.commit()
+
+        return Workout(
+            id=existing.id,
+            workout_date=existing.workout_date,
+            title=existing.title,
+            notes=existing.notes,
+            entries=existing.entries,
+            created_at=existing.created_at,
+            is_completed=bool(is_completed),
         )
 
     def delete_workout(self, workout_id: int) -> bool:
@@ -377,6 +411,7 @@ class WorkoutRepository:
             notes=str(row["notes"]),
             entries=tuple(_row_to_entry(e) for e in entry_rows),
             created_at=str(row["created_at"]),
+            is_completed=bool(row["is_completed"]),
         )
 
     def list_workouts(
@@ -424,6 +459,7 @@ class WorkoutRepository:
                     notes=str(wrow["notes"]),
                     entries=tuple(entries_by_workout.get(wid, ())),
                     created_at=str(wrow["created_at"]),
+                    is_completed=bool(wrow["is_completed"]),
                 )
             )
         return result
@@ -556,6 +592,7 @@ class WorkoutRepository:
                 today - timedelta(days=13),
                 "Грудь и трицепс",
                 "Базовая жимовая тренировка",
+                True,
                 [
                     make_entry("Жим штанги лёжа", "Грудь", 6.5, 4, 10, 60.0, 20.0),
                     make_entry("Разводка гантелей лёжа", "Грудь", 5.2, 3, 12, 14.0, 12.0),
@@ -566,6 +603,7 @@ class WorkoutRepository:
                 today - timedelta(days=11),
                 "Кардио и пресс",
                 "Интервальная сессия",
+                True,
                 [
                     make_entry("Бег на дорожке", "Кардио", 10.5, 1, 0, 0.0, 25.0),
                     make_entry("Скручивания на пресс", "Пресс", 5.5, 4, 20, 0.0, 10.0),
@@ -576,6 +614,7 @@ class WorkoutRepository:
                 today - timedelta(days=9),
                 "Спина и бицепс",
                 "Тяговый день",
+                True,
                 [
                     make_entry("Подтягивания на перекладине", "Спина", 8.0, 4, 8, 0.0, 15.0),
                     make_entry("Тяга штанги в наклоне", "Спина", 6.8, 4, 10, 50.0, 18.0),
@@ -586,6 +625,7 @@ class WorkoutRepository:
                 today - timedelta(days=6),
                 "День ног и плеч",
                 "Силовая нагрузка на низ тела",
+                True,
                 [
                     make_entry("Приседания со штангой", "Ноги", 8.5, 4, 8, 75.0, 22.0),
                     make_entry("Выпады с гантелями", "Ноги", 7.2, 3, 12, 16.0, 14.0),
@@ -596,6 +636,7 @@ class WorkoutRepository:
                 today - timedelta(days=4),
                 "Функциональное кардио",
                 "Высокий пульс",
+                True,
                 [
                     make_entry("Велотренажёр", "Кардио", 8.2, 1, 0, 0.0, 25.0),
                     make_entry("Бёрпи", "Всё тело", 11.0, 4, 15, 0.0, 12.0),
@@ -605,6 +646,7 @@ class WorkoutRepository:
                 today - timedelta(days=2),
                 "Верх тела (Грудь/Плечи)",
                 "Умеренная интенсивность",
+                True,
                 [
                     make_entry("Отжимания от пола", "Грудь", 7.0, 4, 20, 0.0, 12.0),
                     make_entry("Махи гантелями в стороны", "Плечи", 4.8, 4, 15, 8.0, 12.0),
@@ -612,9 +654,10 @@ class WorkoutRepository:
                 ],
             ),
             (
-                today - timedelta(days=1),
-                "Силовая Спина + Ноги",
-                "Подготовка к недельному отчёту",
+                today,
+                "План на сегодня: Спина + Ноги",
+                "Нажмите «Выполнена» после завершения тренировки",
+                False,
                 [
                     make_entry("Подтягивания на перекладине", "Спина", 8.0, 4, 10, 0.0, 14.0),
                     make_entry("Приседания со штангой", "Ноги", 8.5, 4, 10, 70.0, 20.0),
@@ -623,6 +666,6 @@ class WorkoutRepository:
             ),
         ]
 
-        for w_date, title, notes, entries in plan:
-            self.create_workout(w_date, title, notes, entries)
+        for w_date, title, notes, completed, entries in plan:
+            self.create_workout(w_date, title, notes, entries, is_completed=completed)
         return len(plan)

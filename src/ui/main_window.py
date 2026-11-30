@@ -1,4 +1,4 @@
-"""Главное окно приложения «Дневник тренировок» с боковой панелью навигации."""
+"""Главное окно приложения «Дневник тренировок» с лёгкой верхней навигацией."""
 
 from __future__ import annotations
 
@@ -27,52 +27,53 @@ from .journal_tab import JournalTab
 
 
 class MainWindow(QMainWindow):
-    """Корневое окно с тёмной боковой панелью навигации и светлой рабочей областью."""
+    """Корневое окно: компактная верхняя панель вкладок и просторная рабочая область."""
 
     def __init__(self, repo: WorkoutRepository) -> None:
         super().__init__()
         self._repo = repo
         self.setWindowTitle("Дневник тренировок — Учёт тренировок и упражнений")
-        self.resize(1220, 790)
+        self.resize(1240, 810)
 
         root = QWidget()
-        root_layout = QHBoxLayout(root)
+        root_layout = QVBoxLayout(root)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        # ---------- Левая боковая панель ----------
-        sidebar = QFrame()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(250)
-        side_layout = QVBoxLayout(sidebar)
-        side_layout.setContentsMargins(16, 20, 16, 16)
-        side_layout.setSpacing(10)
+        # ---------- Верхняя панель навигации ----------
+        top_bar = QFrame()
+        top_bar.setObjectName("TopNavBar")
+        top_layout = QHBoxLayout(top_bar)
+        top_layout.setContentsMargins(20, 10, 20, 10)
+        top_layout.setSpacing(16)
 
+        # Бренд слева
         brand_row = QHBoxLayout()
         brand_row.setSpacing(10)
         logo = QLabel()
-        logo.setFixedSize(40, 40)
-        logo.setStyleSheet("background-color: #2563EB; border-radius: 10px;")
-        logo.setPixmap(make_nav_icon("exercises", color="#FFFFFF", size=22).pixmap(22, 22))
+        logo.setFixedSize(36, 36)
+        logo.setStyleSheet("background-color: #2563EB; border-radius: 9px;")
+        logo.setPixmap(make_nav_icon("exercises", color="#FFFFFF", size=20).pixmap(20, 20))
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         brand_text = QVBoxLayout()
-        brand_text.setSpacing(1)
+        brand_text.setSpacing(0)
         brand_title = QLabel("Дневник тренировок")
         brand_title.setObjectName("BrandTitle")
-        brand_sub = QLabel("Учёт нагрузок и целей")
+        brand_sub = QLabel("Календарь • Подходы • Нормы • Графики")
         brand_sub.setObjectName("BrandSub")
         brand_text.addWidget(brand_title)
         brand_text.addWidget(brand_sub)
 
         brand_row.addWidget(logo)
-        brand_row.addLayout(brand_text, stretch=1)
-        side_layout.addLayout(brand_row)
-        side_layout.addSpacing(12)
+        brand_row.addLayout(brand_text)
 
-        nav_caption = QLabel("НАВИГАЦИЯ")
-        nav_caption.setObjectName("SidebarSection")
-        side_layout.addWidget(nav_caption)
+        # Навигационные пилюли по центру
+        nav_box = QFrame()
+        nav_box.setObjectName("NavPillBox")
+        nav_layout = QHBoxLayout(nav_box)
+        nav_layout.setContentsMargins(4, 4, 4, 4)
+        nav_layout.setSpacing(4)
 
         self._journal_tab = JournalTab(self._repo)
         self._exercises_tab = ExercisesTab(self._repo)
@@ -90,55 +91,45 @@ class MainWindow(QMainWindow):
         self._nav_buttons: list[tuple[QPushButton, str]] = []
 
         nav_items = [
-            ("Журнал и тренировка", "journal"),
-            ("Справочник упражнений", "exercises"),
-            ("Цели и норма", "goals"),
-            ("Аналитика и графики", "analytics"),
+            ("Календарь и журнал", "calendar"),
+            ("Упражнения", "exercises"),
+            ("Моя цель", "goals"),
+            ("Графики", "analytics"),
         ]
         for idx, (label, icon_kind) in enumerate(nav_items):
-            btn = QPushButton(f"  {label}")
-            btn.setObjectName("NavButton")
+            btn = QPushButton(f" {label}")
+            btn.setObjectName("TopNavBtn")
             btn.setCheckable(True)
-            btn.setIconSize(QSize(18, 18))
-            btn.clicked.connect(lambda _checked=False, i=idx: self.switch_page(i))
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setIconSize(QSize(16, 16))
+            btn.clicked.connect(lambda _c=False, i=idx: self.switch_page(i))
             self._nav_group.addButton(btn, idx)
             self._nav_buttons.append((btn, icon_kind))
-            side_layout.addWidget(btn)
+            nav_layout.addWidget(btn)
 
-        side_layout.addStretch()
+        # Бейдж цели + быстрая кнопка добавления тренировки справа
+        self._goal_badge = QLabel()
+        self._goal_badge.setObjectName("GoalHeaderBadge")
 
-        # Нижняя карточка статуса в сайдбаре
-        summary_card = QFrame()
-        summary_card.setObjectName("SidebarCard")
-        card_layout = QVBoxLayout(summary_card)
-        card_layout.setContentsMargins(14, 12, 14, 12)
-        card_layout.setSpacing(6)
+        quick_add_btn = QPushButton("+ Тренировка")
+        quick_add_btn.setObjectName("PrimaryButton")
+        quick_add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        quick_add_btn.clicked.connect(self._quick_create_workout)
 
-        cap_lbl = QLabel("АКТИВНАЯ ЦЕЛЬ")
-        cap_lbl.setObjectName("SidebarCardCaption")
-        self._sidebar_goal = QLabel()
-        self._sidebar_goal.setObjectName("SidebarCardGoal")
-        self._sidebar_meta = QLabel()
-        self._sidebar_meta.setObjectName("SidebarCardMeta")
+        top_layout.addLayout(brand_row)
+        top_layout.addStretch()
+        top_layout.addWidget(nav_box)
+        top_layout.addStretch()
+        top_layout.addWidget(self._goal_badge)
+        top_layout.addWidget(quick_add_btn)
 
-        demo_side_btn = QPushButton("Загрузить демо (14 дн.)")
-        demo_side_btn.setObjectName("SidebarActionBtn")
-        demo_side_btn.clicked.connect(self._load_demo_from_menu)
-
-        card_layout.addWidget(cap_lbl)
-        card_layout.addWidget(self._sidebar_goal)
-        card_layout.addWidget(self._sidebar_meta)
-        card_layout.addSpacing(4)
-        card_layout.addWidget(demo_side_btn)
-        side_layout.addWidget(summary_card)
-
-        # ---------- Правая рабочая область ----------
+        # ---------- Основная рабочая область ----------
         workspace = QWidget()
         ws_layout = QVBoxLayout(workspace)
         ws_layout.setContentsMargins(20, 16, 20, 14)
         ws_layout.addWidget(self._stack)
 
-        root_layout.addWidget(sidebar)
+        root_layout.addWidget(top_bar)
         root_layout.addWidget(workspace, stretch=1)
         self.setCentralWidget(root)
 
@@ -156,7 +147,11 @@ class MainWindow(QMainWindow):
         for idx, (btn, icon_kind) in enumerate(self._nav_buttons):
             active = idx == index
             btn.setChecked(active)
-            btn.setIcon(make_nav_icon(icon_kind, color="#FFFFFF" if active else "#94A3B8", size=18))
+            btn.setIcon(make_nav_icon(icon_kind, color="#1D4ED8" if active else "#475569", size=16))
+
+    def _quick_create_workout(self) -> None:
+        self.switch_page(0)
+        self._journal_tab.create_workout()
 
     def _init_menu(self) -> None:
         menu_bar = self.menuBar()
@@ -182,7 +177,7 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             "Демо-данные загружены",
-            "Добавлено 7 демонстрационных тренировок за последние 14 дней.",
+            "Добавлено 7 демонстрационных тренировок за последние 14 дней (включая план на сегодня).",
         )
 
     def _on_data_updated(self) -> None:
@@ -192,13 +187,13 @@ class MainWindow(QMainWindow):
 
     def _update_status_bar(self) -> None:
         ex_count = len(self._repo.list_exercises())
-        w_count = len(self._repo.list_workouts())
+        all_w = self._repo.list_workouts()
+        done_count = sum(1 for w in all_w if w.is_completed)
         profile = self._repo.get_profile()
         goal_text = GOAL_LABELS_RU[profile.goal]
-        self._sidebar_goal.setText(goal_text)
-        self._sidebar_meta.setText(f"{ex_count} упр. • {w_count} трен.")
+        self._goal_badge.setText(f"Цель: {goal_text}")
         self.statusBar().showMessage(
-            f"Справочник: {ex_count} упр.  •  Тренировок в журнале: {w_count}  •  "
+            f"Справочник: {ex_count} упр.  •  Выполнено тренировок: {done_count} из {len(all_w)}  •  "
             f"Цель: {goal_text}  •  БД: {self._repo.db_path}"
         )
 
@@ -207,6 +202,6 @@ class MainWindow(QMainWindow):
             self,
             "О программе",
             "Дневник тренировок (Команда 5)\n"
-            "Учёт упражнений, тренировок с подходами, расхода калорий, "
-            "норм под цель и графиков нагрузки.",
+            "Календарь и журнал тренировок с подходами, отметка выполнения, "
+            "расчёт расхода калорий, норм под цель и графиков нагрузки.",
         )

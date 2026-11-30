@@ -68,12 +68,18 @@ def build_period_analytics(
     workouts: Sequence[Workout],
     start_date: date,
     end_date: date,
+    *,
+    completed_only: bool = True,
 ) -> PeriodAnalytics:
     """Строит сводку и данные для графиков по дням и группам мышц за [start_date, end_date]."""
     if end_date < start_date:
         raise ValueError("Дата окончания периода не может быть раньше даты начала.")
 
-    filtered = [w for w in workouts if start_date <= w.workout_date <= end_date]
+    filtered = [
+        w
+        for w in workouts
+        if start_date <= w.workout_date <= end_date and (not completed_only or w.is_completed)
+    ]
 
     by_day: dict[date, list[Workout]] = {}
     muscle_totals: dict[str, list[float | int]] = {}  # [calories, sets, duration]

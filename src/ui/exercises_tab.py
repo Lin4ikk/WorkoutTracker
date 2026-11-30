@@ -1,10 +1,10 @@
-"""Вкладка управления справочником упражнений (FR-01, FR-07)."""
+"""Раздел управления справочником упражнений с быстрыми фильтрами-пилюлями (FR-01, FR-07)."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
+    QButtonGroup,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -25,7 +25,7 @@ from .widgets import MuscleBadgeDelegate, style_table
 
 
 class ExercisesTab(QWidget):
-    """Экран просмотра, поиска и CRUD-управления справочником упражнений."""
+    """Экран просмотра, быстрого поиска и CRUD-управления справочником упражнений."""
 
     exercises_changed = Signal()
 
@@ -33,14 +33,14 @@ class ExercisesTab(QWidget):
         super().__init__(parent)
         self._repo = repo
         self._items: list[Exercise] = []
+        self._selected_group: str = "Все"
 
-        # Заголовок страницы + кнопки CRUD
         header_row = QHBoxLayout()
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
         page_title = QLabel("Справочник упражнений")
         page_title.setObjectName("PageTitle")
-        page_sub = QLabel("База упражнений с группами мышц и интенсивностью расхода калорий")
+        page_sub = QLabel("Нажмите на группу мышц для быстрой фильтрации или добавьте своё упражнение")
         page_sub.setObjectName("PageSubtitle")
         title_box.addWidget(page_title)
         title_box.addWidget(page_sub)
@@ -62,31 +62,38 @@ class ExercisesTab(QWidget):
         header_row.addWidget(delete_btn)
         header_row.addWidget(add_btn)
 
-        # Карточка поиска и фильтрации
+        # Поиск + быстрые кнопки-фильтры по группам мышц
         filter_card = QFrame()
         filter_card.setObjectName("ToolbarCard")
-        toolbar = QHBoxLayout(filter_card)
-        toolbar.setContentsMargins(14, 10, 14, 10)
-        toolbar.setSpacing(10)
+        filter_v = QVBoxLayout(filter_card)
+        filter_v.setContentsMargins(14, 12, 14, 12)
+        filter_v.setSpacing(10)
 
+        search_row = QHBoxLayout()
         self._search_edit = QLineEdit()
         self._search_edit.setPlaceholderText("Поиск по названию упражнения (например: жим)...")
         self._search_edit.textChanged.connect(self.refresh)
-
-        self._group_filter = QComboBox()
-        self._group_filter.addItem("Все")
-        self._group_filter.addItems(MUSCLE_GROUPS)
-        self._group_filter.currentTextChanged.connect(self.refresh)
-
         self._count_label = QLabel()
         self._count_label.setObjectName("MutedLabel")
+        search_row.addWidget(self._search_edit, stretch=1)
+        search_row.addSpacing(10)
+        search_row.addWidget(self._count_label)
+        filter_v.addLayout(search_row)
 
-        toolbar.addWidget(QLabel("Поиск:"))
-        toolbar.addWidget(self._search_edit, stretch=2)
-        toolbar.addWidget(QLabel("Группа мышц:"))
-        toolbar.addWidget(self._group_filter, stretch=1)
-        toolbar.addSpacing(8)
-        toolbar.addWidget(self._count_label)
+        pills_row = QHBoxLayout()
+        pills_row.setSpacing(6)
+        self._group_btns = QButtonGroup(self)
+        self._group_btns.setExclusive(True)
+        for grp in ("Все", *MUSCLE_GROUPS):
+            pill = QPushButton(grp)
+            pill.setObjectName("PillButton")
+            pill.setCheckable(True)
+            pill.setChecked(grp == "Все")
+            pill.clicked.connect(lambda _c=False, g=grp: self._set_group_filter(g))
+            self._group_btns.addButton(pill)
+            pills_row.addWidget(pill)
+        pills_row.addStretch()
+        filter_v.addLayout(pills_row)
 
         self._table = QTableWidget(0, 3)
         self._table.setHorizontalHeaderLabels(["Название упражнения", "Группа мышц", "Расход (ккал/мин)"])
@@ -107,11 +114,15 @@ class ExercisesTab(QWidget):
 
         self.refresh()
 
+    def _set_group_filter(self, group: str) -> None:
+        self._selected_group = group
+        self.refresh()
+
     def refresh(self) -> None:
-        """Перечитывает справочник с учётом поиска и фильтра."""
+        """Перечитывает справочник с учётом поиска и выбранной группы мышц."""
         self._items = self._repo.list_exercises(
             search=self._search_edit.text(),
-            muscle_group=self._group_filter.currentText(),
+            muscle_group=self._selected_group,
         )
         self._table.setRowCount(len(self._items))
         for row, ex in enumerate(self._items):
@@ -125,7 +136,7 @@ class ExercisesTab(QWidget):
             self._table.setItem(row, 1, group_item)
             self._table.setItem(row, 2, kcal_item)
 
-        self._count_label.setText(f"Найдено: {len(self._items)}")
+        self._count_label.setText(f"Показано: {len(self._items)}")
 
     def _selected_exercise(self) -> Exercise | None:
         row = self._table.currentRow()

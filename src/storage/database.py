@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS workouts (
     workout_date TEXT NOT NULL,
     title TEXT NOT NULL,
     notes TEXT NOT NULL DEFAULT '',
+    is_completed INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
 );
 
@@ -89,3 +90,6 @@ def init_db(db_path: Path | str) -> None:
     """Создаёт таблицы и индексы базы данных при первом запуске."""
     with connect(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(workouts)").fetchall()}
+        if "is_completed" not in cols:
+            conn.execute("ALTER TABLE workouts ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 1")

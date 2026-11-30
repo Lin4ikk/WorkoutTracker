@@ -123,3 +123,12 @@ def test_profile_persistence_and_demo_seed(tmp_path: Path) -> None:
     assert count == 7
     workouts = reloaded.list_workouts(start_date=ref - timedelta(days=14), end_date=ref)
     assert len(workouts) == 7
+
+    planned_today = [w for w in workouts if not w.is_completed]
+    assert len(planned_today) == 1
+    assert planned_today[0].id is not None
+
+    toggled = reloaded.set_workout_completed(planned_today[0].id, True)
+    assert toggled.is_completed is True
+    fetched_again = reloaded.get_workout(planned_today[0].id)
+    assert fetched_again is not None and fetched_again.is_completed is True
