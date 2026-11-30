@@ -18,8 +18,14 @@ def _make_pixmap(size: int, color: str, draw_fn: object) -> QPixmap:
     return pixmap
 
 
-def make_nav_icon(kind: str, color: str = "#CBD5E1", size: int = 20) -> QIcon:
-    """Создаёт векторную иконку для боковой панели или карточек."""
+def make_nav_icon(kind: str, color: str = "#475569", size: int = 20) -> QIcon:
+    """Создаёт векторную иконку для навигации, карточек и кнопок."""
+
+    def draw_calendar(p: QPainter, s: float) -> None:
+        p.drawRoundedRect(QRectF(s * 0.16, s * 0.22, s * 0.68, s * 0.62), 2.5, 2.5)
+        p.drawLine(QPointF(s * 0.16, s * 0.4), QPointF(s * 0.84, s * 0.4))
+        p.drawLine(QPointF(s * 0.34, s * 0.13), QPointF(s * 0.34, s * 0.27))
+        p.drawLine(QPointF(s * 0.66, s * 0.13), QPointF(s * 0.66, s * 0.27))
 
     def draw_journal(p: QPainter, s: float) -> None:
         p.drawRoundedRect(QRectF(s * 0.2, s * 0.14, s * 0.6, s * 0.72), 2.5, 2.5)
@@ -57,13 +63,19 @@ def make_nav_icon(kind: str, color: str = "#CBD5E1", size: int = 20) -> QIcon:
         p.drawLine(QPointF(s * 0.5, s * 0.5), QPointF(s * 0.5, s * 0.3))
         p.drawLine(QPointF(s * 0.5, s * 0.5), QPointF(s * 0.66, s * 0.56))
 
+    def draw_check(p: QPainter, s: float) -> None:
+        p.drawLine(QPointF(s * 0.22, s * 0.53), QPointF(s * 0.42, s * 0.72))
+        p.drawLine(QPointF(s * 0.42, s * 0.72), QPointF(s * 0.78, s * 0.3))
+
     drawers = {
+        "calendar": draw_calendar,
         "journal": draw_journal,
         "exercises": draw_dumbbell,
         "goals": draw_target,
         "analytics": draw_chart,
         "flame": draw_flame,
         "clock": draw_clock,
+        "check": draw_check,
     }
     fn = drawers.get(kind, draw_journal)
     return QIcon(_make_pixmap(size, color, fn))

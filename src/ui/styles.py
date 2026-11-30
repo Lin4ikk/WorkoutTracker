@@ -1,4 +1,4 @@
-"""Современная высококонтрастная тема оформления (палитра + QSS) для Windows/Qt6."""
+"""Светлая интуитивная тема оформления (палитра + QSS) для Windows/Qt6."""
 
 from __future__ import annotations
 
@@ -14,105 +14,76 @@ QWidget {
 }
 
 QMainWindow, QDialog, QMessageBox {
-    background-color: #F4F7FB;
+    background-color: #F3F6FA;
     color: #0F172A;
 }
 
-/* ---------- Боковая панель навигации ---------- */
-QFrame#Sidebar {
-    background-color: #0F172A;
-    border-right: 1px solid #1E293B;
+/* ---------- Верхняя навигационная панель ---------- */
+QFrame#TopNavBar {
+    background-color: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
 }
 
 QLabel#BrandTitle {
-    color: #FFFFFF;
-    font-size: 15px;
+    color: #0F172A;
+    font-size: 16px;
     font-weight: 700;
 }
 
 QLabel#BrandSub {
-    color: #94A3B8;
-    font-size: 11px;
-}
-
-QLabel#SidebarSection {
     color: #64748B;
     font-size: 11px;
-    font-weight: 700;
-    padding-left: 6px;
 }
 
-QPushButton#NavButton {
-    background-color: transparent;
-    color: #CBD5E1;
-    border: none;
+QFrame#NavPillBox {
+    background-color: #F1F5F9;
     border-radius: 10px;
-    padding: 11px 14px;
-    text-align: left;
+    padding: 3px;
+}
+
+QPushButton#TopNavBtn {
+    background-color: transparent;
+    color: #475569;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
     font-size: 13px;
     font-weight: 600;
 }
 
-QPushButton#NavButton:hover {
-    background-color: #1E293B;
-    color: #FFFFFF;
+QPushButton#TopNavBtn:hover {
+    background-color: #E2E8F0;
+    color: #0F172A;
 }
 
-QPushButton#NavButton:checked {
-    background-color: #2563EB;
-    color: #FFFFFF;
+QPushButton#TopNavBtn:checked {
+    background-color: #FFFFFF;
+    color: #1D4ED8;
+    border: 1px solid #DBEAFE;
 }
 
-QFrame#SidebarCard {
-    background-color: #1E293B;
-    border: 1px solid #334155;
-    border-radius: 12px;
-}
-
-QLabel#SidebarCardCaption {
-    color: #94A3B8;
-    font-size: 10px;
-    font-weight: 700;
-}
-
-QLabel#SidebarCardGoal {
-    color: #FFFFFF;
-    font-size: 15px;
-    font-weight: 700;
-}
-
-QLabel#SidebarCardMeta {
-    color: #CBD5E1;
+QLabel#GoalHeaderBadge {
+    background-color: #EFF6FF;
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
+    border-radius: 14px;
+    padding: 5px 12px;
     font-size: 12px;
-}
-
-QPushButton#SidebarActionBtn {
-    background-color: #334155;
-    color: #F8FAFC;
-    border: 1px solid #475569;
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-QPushButton#SidebarActionBtn:hover {
-    background-color: #475569;
-    color: #FFFFFF;
+    font-weight: 700;
 }
 
 /* ---------- Меню и статус-бар ---------- */
 QMenuBar {
     background-color: #FFFFFF;
     color: #0F172A;
-    border-bottom: 1px solid #E2E8F0;
+    border-bottom: 1px solid #F1F5F9;
     padding: 2px 6px;
 }
 
 QMenuBar::item {
     background-color: transparent;
     color: #0F172A;
-    padding: 6px 12px;
+    padding: 5px 10px;
     border-radius: 6px;
 }
 
@@ -131,7 +102,7 @@ QMenu {
 QMenu::item {
     background-color: transparent;
     color: #0F172A;
-    padding: 7px 20px;
+    padding: 7px 18px;
     border-radius: 5px;
 }
 
@@ -142,16 +113,16 @@ QMenu::item:selected {
 
 QStatusBar {
     background-color: #FFFFFF;
-    color: #475569;
+    color: #64748B;
     border-top: 1px solid #E2E8F0;
     padding: 3px 12px;
     font-size: 12px;
 }
 
-/* ---------- Заголовки страниц и карточки ---------- */
+/* ---------- Карточки и заголовки ---------- */
 QLabel#PageTitle {
     color: #0F172A;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 700;
 }
 
@@ -160,7 +131,7 @@ QLabel#PageSubtitle {
     font-size: 12px;
 }
 
-QFrame#Card {
+QFrame#Card, QFrame#CalendarCard {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 14px;
@@ -176,6 +147,18 @@ QFrame#KpiCard {
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 12px;
+}
+
+QFrame#WorkoutCardDone {
+    background-color: #FFFFFF;
+    border: 1px solid #BBF7D0;
+    border-radius: 14px;
+}
+
+QFrame#WorkoutCardPlanned {
+    background-color: #FFFFFF;
+    border: 1px solid #FDE68A;
+    border-radius: 14px;
 }
 
 QFrame#GoalOptionCard {
@@ -202,13 +185,13 @@ QLabel#MutedLabel {
 
 QLabel#KpiTitle {
     color: #64748B;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
 }
 
 QLabel#KpiValue {
     color: #0F172A;
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
 }
 
@@ -216,6 +199,33 @@ QLabel#SectionTitle {
     color: #0F172A;
     font-size: 15px;
     font-weight: 700;
+}
+
+QLabel#StatusDoneBadge {
+    background-color: #DCFCE7;
+    color: #166534;
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#StatusPlannedBadge {
+    background-color: #FEF3C7;
+    color: #92400E;
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#MetricPill {
+    background-color: #F1F5F9;
+    color: #334155;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 QGroupBox {
@@ -235,15 +245,30 @@ QGroupBox::title {
     padding: 2px 8px;
     background-color: #FFFFFF;
     color: #1E293B;
-    border-radius: 4px;
 }
 
-QRadioButton, QCheckBox {
+QRadioButton {
     color: #0F172A;
     background-color: transparent;
     spacing: 8px;
-    padding: 2px;
+    padding: 3px 2px;
     font-weight: 700;
+}
+
+QCheckBox {
+    color: #334155;
+    background-color: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 6px 12px;
+    spacing: 8px;
+    font-weight: 700;
+}
+
+QCheckBox:checked {
+    background-color: #ECFDF5;
+    border: 1px solid #10B981;
+    color: #065F46;
 }
 
 QRadioButton::indicator {
@@ -284,10 +309,6 @@ QPushButton:hover {
     border-color: #94A3B8;
 }
 
-QPushButton:pressed {
-    background-color: #CBD5E1;
-}
-
 QPushButton:disabled {
     background-color: #F8FAFC;
     color: #94A3B8;
@@ -315,6 +336,34 @@ QPushButton#SuccessButton:hover {
     background-color: #047857;
 }
 
+QPushButton#CompleteToggleDone {
+    background-color: #10B981;
+    color: #FFFFFF;
+    border: 1px solid #059669;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 700;
+}
+
+QPushButton#CompleteToggleDone:hover {
+    background-color: #059669;
+}
+
+QPushButton#CompleteTogglePlanned {
+    background-color: #FFFBEB;
+    color: #B45309;
+    border: 1px solid #F59E0B;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 700;
+}
+
+QPushButton#CompleteTogglePlanned:hover {
+    background-color: #10B981;
+    color: #FFFFFF;
+    border-color: #059669;
+}
+
 QPushButton#DangerButton {
     background-color: #FEF2F2;
     color: #B91C1C;
@@ -340,6 +389,12 @@ QPushButton#PillButton:hover {
     background-color: #EFF6FF;
     color: #1D4ED8;
     border-color: #BFDBFE;
+}
+
+QPushButton#PillButton:checked {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border-color: #1D4ED8;
 }
 
 /* ---------- Поля ввода ---------- */
@@ -392,7 +447,7 @@ QCalendarWidget QAbstractItemView:enabled {
     selection-color: #FFFFFF;
 }
 
-/* ---------- Таблицы ---------- */
+/* ---------- Таблицы и скролл ---------- */
 QTableWidget {
     background-color: #FFFFFF;
     alternate-background-color: #F8FAFC;
@@ -419,7 +474,7 @@ QTableWidget::item:selected {
 QHeaderView::section {
     background-color: #F8FAFC;
     color: #475569;
-    padding: 10px 10px;
+    padding: 9px 10px;
     border: none;
     border-right: 1px solid #F1F5F9;
     border-bottom: 1px solid #E2E8F0;
@@ -431,6 +486,11 @@ QTableCornerButton::section {
     background-color: #F8FAFC;
     border: none;
     border-bottom: 1px solid #E2E8F0;
+}
+
+QScrollArea {
+    background-color: transparent;
+    border: none;
 }
 
 QScrollBar:vertical {
@@ -452,13 +512,6 @@ QScrollBar::handle:vertical:hover {
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
-}
-
-QSplitter::handle {
-    background-color: #E2E8F0;
-    height: 4px;
-    border-radius: 2px;
-    margin: 4px 0;
 }
 
 QProgressBar {
@@ -493,7 +546,7 @@ QToolTip {
 def build_light_palette() -> QPalette:
     """Создаёт явную светлую палитру Qt, независимую от тёмной темы Windows."""
     palette = QPalette()
-    bg = QColor("#F4F7FB")
+    bg = QColor("#F3F6FA")
     surface = QColor("#FFFFFF")
     alt_surface = QColor("#F8FAFC")
     text = QColor("#0F172A")

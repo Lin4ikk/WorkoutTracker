@@ -1,347 +1,350 @@
-"""Вкладка журнала тренировок за период с созданием, изменением и удалением (FR-02, FR-03, FR-05, FR-07)."""
+"""Главный экран: интерактивный календарь, карточки тренировок и отметка выполнения (FR-02, FR-03, FR-05, FR-07)."""
 
 from __future__ import annotations
 
+import calendar
 from datetime import date, timedelta
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QDateEdit,
+    QButtonGroup,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
-    QSplitter,
-    QTableWidget,
-    QTableWidgetItem,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from src.domain.models import Workout
 from src.storage.repository import WorkoutRepository
-from .widgets import (
-    MuscleBadgeDelegate,
-    create_kpi_card,
-    from_qdate,
-    style_table,
-    to_qdate,
-)
+from .calendar_widget import WorkoutCalendarWidget
+from .widgets import create_kpi_card
+from .workout_card import WorkoutCard
 from .workout_dialog import WorkoutDialog
+
+_MONTHS_GENITIVE_RU: tuple[str, ...] = (
+    "",
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
+)
+_MONTHS_NOM_RU: tuple[str, ...] = (
+    "",
+    "Январь",
+    "Февраль",
+    "Март",
+    "Апрель",
+    "Май",
+    "Июнь",
+    "Июль",
+    "Август",
+    "Сентябрь",
+    "Октябрь",
+    "Ноябрь",
+    "Декабрь",
+)
 
 
 class JournalTab(QWidget):
-    """Журнал тренировок за выбранный период и детализация подходов."""
+    """Интерактивный календарь и список тренировок в виде удобных карточек."""
 
     workouts_changed = Signal()
 
     def __init__(self, repo: WorkoutRepository, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._repo = repo
-        self._workouts: list[Workout] = []
+        self._view_mode: str = "month"  # "day" | "month" | "7d" | "all"
+        self._cards: list[WorkoutCard] = []
 
-        # Заголовок страницы + главные кнопки действий
-        header_row = QHBoxLayout()
-        title_box = QVBoxLayout()
-        title_box.setSpacing(2)
-        page_title = QLabel("Журнал тренировок")
-        page_title.setObjectName("PageTitle")
-        page_sub = QLabel("Создавайте тренировки с подходами, отслеживайте расход ккал и историю за период")
-        page_sub.setObjectName("PageSubtitle")
-        title_box.addWidget(page_title)
-        title_box.addWidget(page_sub)
+        # ---------- Левая колонка: Календарь + сводка месяца ----------
+        left_col = QVBoxLayout()
+        left_col.setSpacing(12)
 
-        new_btn = QPushButton("+ Новая тренировка")
-        new_btn.setObjectName("PrimaryButton")
-        new_btn.clicked.connect(self._create_workout)
+        self._calendar = WorkoutCalendarWidget()
+        self._calendar.date_selected.connect(self._on_calendar_date_selected)
+        self._calendar.month_changed.connect(self._on_calendar_month_changed)
 
-        edit_btn = QPushButton("Редактировать")
-        edit_btn.clicked.connect(self._edit_selected)
+        summary_grid = QGridLayout()
+        summary_grid.setSpacing(10)
+        c_done, self._kpi_done = create_kpi_card("Выполнено", accent="Green", icon_kind="check")
+        c_plan, self._kpi_planned = create_kpi_card("Запланировано", accent="Amber", icon_kind="calendar")
+        c_kcal, self._kpi_calories = create_kpi_card("Сожжено ккал", accent="Green", icon_kind="flame")
+        c_min, self._kpi_minutes = create_kpi_card("Минут за месяц", accent="Blue", icon_kind="clock")
+        summary_grid.addWidget(c_done, 0, 0)
+        summary_grid.addWidget(c_plan, 0, 1)
+        summary_grid.addWidget(c_kcal, 1, 0)
+        summary_grid.addWidget(c_min, 1, 1)
 
-        del_btn = QPushButton("Удалить")
-        del_btn.setObjectName("DangerButton")
-        del_btn.clicked.connect(self._delete_selected)
-
-        header_row.addLayout(title_box)
-        header_row.addStretch()
-        header_row.addWidget(edit_btn)
-        header_row.addWidget(del_btn)
-        header_row.addWidget(new_btn)
-
-        # Карточка фильтрации периода
-        filter_card = QFrame()
-        filter_card.setObjectName("ToolbarCard")
-        toolbar = QHBoxLayout(filter_card)
-        toolbar.setContentsMargins(14, 10, 14, 10)
-        toolbar.setSpacing(8)
-
-        today = date.today()
-        self._from_edit = QDateEdit()
-        self._from_edit.setCalendarPopup(True)
-        self._from_edit.setDisplayFormat("dd.MM.yyyy")
-        self._from_edit.setDate(to_qdate(today - timedelta(days=29)))
-        self._from_edit.dateChanged.connect(self.refresh)
-
-        self._to_edit = QDateEdit()
-        self._to_edit.setCalendarPopup(True)
-        self._to_edit.setDisplayFormat("dd.MM.yyyy")
-        self._to_edit.setDate(to_qdate(today))
-        self._to_edit.dateChanged.connect(self.refresh)
-
-        btn_7d = QPushButton("7 дней")
-        btn_7d.setObjectName("PillButton")
-        btn_7d.clicked.connect(lambda: self._apply_preset_days(7))
-
-        btn_30d = QPushButton("30 дней")
-        btn_30d.setObjectName("PillButton")
-        btn_30d.clicked.connect(lambda: self._apply_preset_days(30))
-
-        btn_all = QPushButton("Всё время")
-        btn_all.setObjectName("PillButton")
-        btn_all.clicked.connect(self._apply_all_time)
-
-        demo_btn = QPushButton("Демо-данные")
+        demo_btn = QPushButton("Загрузить демо-тренировки (14 дн.)")
         demo_btn.setObjectName("PillButton")
-        demo_btn.setToolTip("Добавить 7 демонстрационных тренировок за последние 14 дней")
         demo_btn.clicked.connect(self._seed_demo)
 
-        toolbar.addWidget(QLabel("Период с:"))
-        toolbar.addWidget(self._from_edit)
-        toolbar.addWidget(QLabel("по:"))
-        toolbar.addWidget(self._to_edit)
-        toolbar.addSpacing(8)
-        toolbar.addWidget(btn_7d)
-        toolbar.addWidget(btn_30d)
-        toolbar.addWidget(btn_all)
-        toolbar.addStretch()
-        toolbar.addWidget(demo_btn)
+        left_widget = QWidget()
+        left_widget.setFixedWidth(370)
+        left_widget.setLayout(left_col)
+        left_col.addWidget(self._calendar)
+        left_col.addLayout(summary_grid)
+        left_col.addWidget(demo_btn)
+        left_col.addStretch()
 
-        # KPI строка за период
-        kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(12)
-        card1, self._kpi_count = create_kpi_card("Тренировок за период", accent="Blue")
-        card2, self._kpi_sets = create_kpi_card("Всего подходов", accent="Purple")
-        card3, self._kpi_minutes = create_kpi_card("Суммарное время", accent="Amber")
-        card4, self._kpi_calories = create_kpi_card("Расход калорий", accent="Green")
-        for card in (card1, card2, card3, card4):
-            kpi_row.addWidget(card)
+        # ---------- Правая колонка: управление + список карточек ----------
+        right_col = QVBoxLayout()
+        right_col.setSpacing(12)
 
-        # Таблица тренировок
-        self._workouts_table = QTableWidget(0, 6)
-        self._workouts_table.setHorizontalHeaderLabels(
-            ["Дата", "Название тренировки", "Упражнений", "Подходов", "Время (мин)", "Расход (ккал)"]
-        )
-        style_table(self._workouts_table)
-        w_header = self._workouts_table.horizontalHeader()
-        w_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for col in (0, 2, 3, 4, 5):
-            w_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
-        self._workouts_table.itemSelectionChanged.connect(self._show_selected_details)
-        self._workouts_table.itemDoubleClicked.connect(lambda _item: self._edit_selected())
+        top_bar = QFrame()
+        top_bar.setObjectName("ToolbarCard")
+        top_layout = QHBoxLayout(top_bar)
+        top_layout.setContentsMargins(16, 12, 16, 12)
+        top_layout.setSpacing(10)
 
-        # Нижняя панель деталей выбранной тренировки
-        details_box = QFrame()
-        details_box.setObjectName("Card")
-        details_layout = QVBoxLayout(details_box)
-        details_layout.setContentsMargins(16, 14, 16, 14)
-        details_layout.setSpacing(8)
+        heading_col = QVBoxLayout()
+        heading_col.setSpacing(2)
+        self._list_heading = QLabel("Тренировки")
+        self._list_heading.setObjectName("SectionTitle")
+        self._list_subheading = QLabel("Нажмите на день в календаре или переключайте период")
+        self._list_subheading.setObjectName("MutedLabel")
+        heading_col.addWidget(self._list_heading)
+        heading_col.addWidget(self._list_subheading)
 
-        self._detail_title = QLabel("Выберите тренировку в списке выше для просмотра подходов")
-        self._detail_title.setObjectName("SectionTitle")
-        self._detail_notes = QLabel("")
-        self._detail_notes.setObjectName("MutedLabel")
+        mode_group = QButtonGroup(self)
+        mode_group.setExclusive(True)
+        self._mode_buttons: dict[str, QPushButton] = {}
+        for mode_id, label in (
+            ("day", "День"),
+            ("month", "Весь месяц"),
+            ("7d", "7 дней"),
+            ("all", "Всё"),
+        ):
+            btn = QPushButton(label)
+            btn.setObjectName("PillButton")
+            btn.setCheckable(True)
+            btn.clicked.connect(lambda _c=False, m=mode_id: self._set_view_mode(m))
+            mode_group.addButton(btn)
+            self._mode_buttons[mode_id] = btn
 
-        self._entries_table = QTableWidget(0, 7)
-        self._entries_table.setHorizontalHeaderLabels(
-            ["Упражнение", "Группа мышц", "Подходы", "Повт.", "Вес (кг)", "Время (мин)", "Ккал"]
-        )
-        style_table(self._entries_table)
-        self._entries_table.setItemDelegateForColumn(1, MuscleBadgeDelegate(self._entries_table))
-        e_header = self._entries_table.horizontalHeader()
-        e_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for col in range(1, 7):
-            e_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
+        self._mode_buttons[self._view_mode].setChecked(True)
 
-        details_layout.addWidget(self._detail_title)
-        details_layout.addWidget(self._detail_notes)
-        details_layout.addWidget(self._entries_table)
+        add_btn = QPushButton("+ Новая тренировка")
+        add_btn.setObjectName("PrimaryButton")
+        add_btn.clicked.connect(self.create_workout)
 
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        splitter.addWidget(self._workouts_table)
-        splitter.addWidget(details_box)
-        splitter.setSizes([310, 250])
+        top_layout.addLayout(heading_col)
+        top_layout.addStretch()
+        for mode_id in ("day", "month", "7d", "all"):
+            top_layout.addWidget(self._mode_buttons[mode_id])
+        top_layout.addSpacing(4)
+        top_layout.addWidget(add_btn)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
-        layout.addLayout(header_row)
-        layout.addWidget(filter_card)
-        layout.addLayout(kpi_row)
-        layout.addWidget(splitter, stretch=1)
+        # Прокручиваемый список карточек тренировок
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._cards_host = QWidget()
+        self._cards_layout = QVBoxLayout(self._cards_host)
+        self._cards_layout.setContentsMargins(2, 2, 6, 8)
+        self._cards_layout.setSpacing(12)
+        self._scroll.setWidget(self._cards_host)
+
+        right_col.addWidget(top_bar)
+        right_col.addWidget(self._scroll, stretch=1)
+
+        root = QHBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(16)
+        root.addWidget(left_widget)
+        root.addLayout(right_col, stretch=1)
 
         self.refresh()
 
-    def _apply_preset_days(self, days: int) -> None:
-        today = date.today()
-        self._from_edit.blockSignals(True)
-        self._to_edit.blockSignals(True)
-        self._from_edit.setDate(to_qdate(today - timedelta(days=days - 1)))
-        self._to_edit.setDate(to_qdate(today))
-        self._from_edit.blockSignals(False)
-        self._to_edit.blockSignals(False)
+    def _on_calendar_date_selected(self, _selected: date) -> None:
+        self._view_mode = "day"
+        self._mode_buttons["day"].setChecked(True)
         self.refresh()
 
-    def _apply_all_time(self) -> None:
-        all_workouts = self._repo.list_workouts()
-        today = date.today()
-        if all_workouts:
-            min_d = min(w.workout_date for w in all_workouts)
-            max_d = max(today, max(w.workout_date for w in all_workouts))
-        else:
-            min_d = today - timedelta(days=365)
-            max_d = today
+    def _on_calendar_month_changed(self, _year: int, _month: int) -> None:
+        self.refresh()
 
-        self._from_edit.blockSignals(True)
-        self._to_edit.blockSignals(True)
-        self._from_edit.setDate(to_qdate(min_d))
-        self._to_edit.setDate(to_qdate(max_d))
-        self._from_edit.blockSignals(False)
-        self._to_edit.blockSignals(False)
+    def _set_view_mode(self, mode: str) -> None:
+        self._view_mode = mode
+        self._mode_buttons[mode].setChecked(True)
         self.refresh()
 
     def refresh(self) -> None:
-        """Обновляет список тренировок за выбранный период и KPI."""
-        start_d = from_qdate(self._from_edit.date())
-        end_d = from_qdate(self._to_edit.date())
-        if end_d < start_d:
-            end_d = start_d
+        """Обновляет точки на календаре, сводку месяца и список карточек."""
+        all_workouts = self._repo.list_workouts()
+        markers: dict[date, list[int]] = {}
+        for w in all_workouts:
+            bucket = markers.setdefault(w.workout_date, [0, 0])
+            if w.is_completed:
+                bucket[0] += 1
+            else:
+                bucket[1] += 1
+        self._calendar.set_workout_markers({d: (v[0], v[1]) for d, v in markers.items()})
 
-        self._workouts = self._repo.list_workouts(start_date=start_d, end_date=end_d)
-        self._workouts_table.setRowCount(len(self._workouts))
+        year, month = self._calendar.display_year_month
+        last_day = calendar.monthrange(year, month)[1]
+        month_start = date(year, month, 1)
+        month_end = date(year, month, last_day)
+        month_workouts = [w for w in all_workouts if month_start <= w.workout_date <= month_end]
 
-        total_sets = 0
-        total_min = 0.0
-        total_kcal = 0.0
+        done_list = [w for w in month_workouts if w.is_completed]
+        plan_list = [w for w in month_workouts if not w.is_completed]
+        self._kpi_done.setText(str(len(done_list)))
+        self._kpi_planned.setText(str(len(plan_list)))
+        self._kpi_calories.setText(f"{sum(w.total_calories for w in done_list):.0f}")
+        self._kpi_minutes.setText(f"{sum(w.total_duration_min for w in done_list):.0f}")
 
-        for row, w in enumerate(self._workouts):
-            total_sets += w.total_sets
-            total_min += w.total_duration_min
-            total_kcal += w.total_calories
-
-            vals = [
-                w.workout_date.strftime("%d.%m.%Y"),
-                w.title,
-                str(len(w.entries)),
-                str(w.total_sets),
-                f"{w.total_duration_min:.1f}",
-                f"{w.total_calories:.1f}",
-            ]
-            for col, text in enumerate(vals):
-                item = QTableWidgetItem(text)
-                if col != 1:
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                self._workouts_table.setItem(row, col, item)
-
-        self._kpi_count.setText(str(len(self._workouts)))
-        self._kpi_sets.setText(str(total_sets))
-        self._kpi_minutes.setText(f"{total_min:.1f} мин")
-        self._kpi_calories.setText(f"{total_kcal:.1f} ккал")
-
-        if self._workouts:
-            self._workouts_table.selectRow(0)
+        # Фильтрация карточек по текущему режиму просмотра
+        selected = self._calendar.selected_date
+        if self._view_mode == "day":
+            shown = [w for w in all_workouts if w.workout_date == selected]
+            self._list_heading.setText(
+                f"Тренировки на {selected.day} {_MONTHS_GENITIVE_RU[selected.month]} {selected.year}"
+            )
+            self._list_subheading.setText("Нажмите «✓ Выполнена» после завершения тренировки или добавьте новую")
+        elif self._view_mode == "month":
+            shown = month_workouts
+            self._list_heading.setText(f"Тренировки за {_MONTHS_NOM_RU[month].lower()} {year}")
+            self._list_subheading.setText(
+                f"Показано записей: {len(shown)} • Кликните любой день на календаре для фильтрации"
+            )
+        elif self._view_mode == "7d":
+            today = date.today()
+            start_7 = today - timedelta(days=6)
+            shown = [w for w in all_workouts if start_7 <= w.workout_date <= today]
+            self._list_heading.setText("Тренировки за последние 7 дней")
+            self._list_subheading.setText(
+                f"Период: {start_7.strftime('%d.%m.%Y')} — {today.strftime('%d.%m.%Y')}"
+            )
         else:
-            self._show_selected_details()
+            shown = all_workouts
+            self._list_heading.setText("Все тренировки")
+            self._list_subheading.setText(f"Всего записей в журнале: {len(shown)}")
 
-    def _selected_workout(self) -> Workout | None:
-        row = self._workouts_table.currentRow()
-        if 0 <= row < len(self._workouts):
-            return self._workouts[row]
-        return None
+        self._render_cards(shown)
 
-    def _show_selected_details(self) -> None:
-        workout = self._selected_workout()
-        if workout is None:
-            self._detail_title.setText("Нет тренировок за выбранный период")
-            self._detail_notes.setText("Нажмите «+ Новая тренировка» или «Демо-данные».")
-            self._entries_table.setRowCount(0)
+    def _render_cards(self, workouts: list[Workout]) -> None:
+        while self._cards_layout.count():
+            item = self._cards_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._cards.clear()
+
+        if not workouts:
+            empty = QFrame()
+            empty.setObjectName("Card")
+            e_layout = QVBoxLayout(empty)
+            e_layout.setContentsMargins(28, 36, 28, 36)
+            e_layout.setSpacing(10)
+            e_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+            title = QLabel("На выбранный период тренировок нет")
+            title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            title.setStyleSheet("font-size: 16px; font-weight: 700; color: #0F172A;")
+
+            desc = QLabel(
+                "Добавьте тренировку на выбранную дату или загрузите готовые демо-тренировки."
+            )
+            desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            desc.setObjectName("MutedLabel")
+
+            btn_row = QHBoxLayout()
+            btn_row.setSpacing(10)
+            btn_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+            add_here = QPushButton(
+                f"+ Добавить на {self._calendar.selected_date.strftime('%d.%m.%Y')}"
+            )
+            add_here.setObjectName("PrimaryButton")
+            add_here.clicked.connect(self.create_workout)
+
+            demo_here = QPushButton("Загрузить демо-данные")
+            demo_here.setObjectName("PillButton")
+            demo_here.clicked.connect(self._seed_demo)
+
+            btn_row.addWidget(add_here)
+            btn_row.addWidget(demo_here)
+
+            e_layout.addWidget(title)
+            e_layout.addWidget(desc)
+            e_layout.addSpacing(6)
+            e_layout.addLayout(btn_row)
+            self._cards_layout.addWidget(empty)
+            self._cards_layout.addStretch()
             return
 
-        self._detail_title.setText(
-            f"{workout.title} — {workout.workout_date.strftime('%d.%m.%Y')} "
-            f"(итого: {workout.total_calories:.1f} ккал, {workout.total_duration_min:.1f} мин)"
-        )
-        self._detail_notes.setText(
-            f"Заметка: {workout.notes}" if workout.notes else "Заметка: не указана"
-        )
+        for workout in workouts:
+            card = WorkoutCard(workout)
+            card.toggle_completed.connect(self._toggle_workout_completed)
+            card.edit_requested.connect(self._edit_workout_by_id)
+            card.delete_requested.connect(self._delete_workout_by_id)
+            self._cards.append(card)
+            self._cards_layout.addWidget(card)
+        self._cards_layout.addStretch()
 
-        self._entries_table.setRowCount(len(workout.entries))
-        for row, entry in enumerate(workout.entries):
-            vals = [
-                entry.exercise_name,
-                entry.muscle_group,
-                str(entry.sets_count),
-                str(entry.reps),
-                f"{entry.weight_kg:.1f}",
-                f"{entry.duration_min:.1f}",
-                f"{entry.calories_burned:.1f}",
-            ]
-            for col, text in enumerate(vals):
-                item = QTableWidgetItem(text)
-                if col >= 2:
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                self._entries_table.setItem(row, col, item)
+    def _toggle_workout_completed(self, workout_id: int, new_state: bool) -> None:
+        self._repo.set_workout_completed(workout_id, new_state)
+        self.refresh()
+        self.workouts_changed.emit()
 
-    def _create_workout(self) -> None:
+    def create_workout(self) -> None:
+        """Открывает диалог создания новой тренировки на выбранную в календаре дату."""
         exercises = self._repo.list_exercises()
         if not exercises:
             QMessageBox.warning(
                 self,
                 "Пустой справочник",
-                "Сначала добавьте хотя бы одно упражнение в разделе «Справочник упражнений».",
+                "Сначала добавьте хотя бы одно упражнение в разделе «Упражнения».",
             )
             return
 
-        dialog = WorkoutDialog(exercises=exercises, parent=self)
+        dialog = WorkoutDialog(
+            exercises=exercises,
+            default_date=self._calendar.selected_date,
+            parent=self,
+        )
         if dialog.exec() != WorkoutDialog.DialogCode.Accepted:
             return
-        w_date, title, notes, entries = dialog.values()
-        self._repo.create_workout(w_date, title, notes, entries)
-        self._ensure_date_in_filter(w_date)
-
+        w_date, title, notes, entries, is_completed = dialog.values()
+        self._repo.create_workout(
+            w_date, title, notes, entries, is_completed=is_completed
+        )
+        self._calendar.select_date(w_date, emit_signal=False)
         self.refresh()
         self.workouts_changed.emit()
 
-    def _ensure_date_in_filter(self, target_date: date) -> None:
-        if target_date < from_qdate(self._from_edit.date()):
-            self._from_edit.blockSignals(True)
-            self._from_edit.setDate(to_qdate(target_date))
-            self._from_edit.blockSignals(False)
-        if target_date > from_qdate(self._to_edit.date()):
-            self._to_edit.blockSignals(True)
-            self._to_edit.setDate(to_qdate(target_date))
-            self._to_edit.blockSignals(False)
-
-    def _edit_selected(self) -> None:
-        workout = self._selected_workout()
+    def _edit_workout_by_id(self, workout_id: int) -> None:
+        workout = self._repo.get_workout(workout_id)
         if workout is None or workout.id is None:
-            QMessageBox.information(self, "Редактирование", "Выберите тренировку в списке.")
             return
         exercises = self._repo.list_exercises()
         dialog = WorkoutDialog(exercises=exercises, workout=workout, parent=self)
         if dialog.exec() != WorkoutDialog.DialogCode.Accepted:
             return
-        w_date, title, notes, entries = dialog.values()
-        self._repo.update_workout(workout.id, w_date, title, notes, entries)
-        self._ensure_date_in_filter(w_date)
+        w_date, title, notes, entries, is_completed = dialog.values()
+        self._repo.update_workout(
+            workout.id, w_date, title, notes, entries, is_completed=is_completed
+        )
+        self._calendar.select_date(w_date, emit_signal=False)
         self.refresh()
         self.workouts_changed.emit()
 
-    def _delete_selected(self) -> None:
-        workout = self._selected_workout()
+    def _delete_workout_by_id(self, workout_id: int) -> None:
+        workout = self._repo.get_workout(workout_id)
         if workout is None or workout.id is None:
-            QMessageBox.information(self, "Удаление", "Выберите тренировку в списке.")
             return
         answer = QMessageBox.question(
             self,
@@ -358,10 +361,11 @@ class JournalTab(QWidget):
         answer = QMessageBox.question(
             self,
             "Загрузить демо-данные?",
-            "Добавить 7 демонстрационных тренировок за последние 14 дней для проверки графиков и статистики?",
+            "Добавить 7 демонстрационных тренировок за последние 14 дней (включая план на сегодня)?",
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
         self._repo.seed_demo_workouts()
-        self._apply_preset_days(30)
+        self._calendar.jump_to_today()
+        self._set_view_mode("month")
         self.workouts_changed.emit()

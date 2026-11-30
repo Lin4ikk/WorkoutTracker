@@ -37,9 +37,9 @@
 | **FR-01** | Must | Реализовано | `TC-01`, `TC-02`, `TC-03` | `test_exercise_validation`, `test_exercise_crud_and_filters`, `test_clean_db_initialization_seeds_defaults_once` |
 | **FR-02** | Must | Реализовано | `TC-04`, `TC-05` | `test_workout_entry_and_workout_calories`, `test_dialogs_flow` |
 | **FR-03** | Must | Реализовано | `TC-05`, `TC-06` | `test_workout_entry_and_workout_calories`, `test_workout_crud_period_filter_and_snapshot_preservation` |
-| **FR-04** | Must | Реализовано | `TC-07`, `TC-08` | `test_calculate_norm_for_three_goals`, `test_calculate_norm_female_safe_floor`, `test_profile_persistence_and_demo_seed`, `test_main_window_tabs_and_charts_render` |
-| **FR-05** | Must | Реализовано | `TC-09` | `test_workout_crud_period_filter_and_snapshot_preservation` |
-| **FR-06** | Must | Реализовано | `TC-10`, `TC-11` | `test_build_period_analytics`, `test_main_window_tabs_and_charts_render` |
+| **FR-04** | Must | Реализовано | `TC-07`, `TC-08` | `test_calculate_norm_for_three_goals`, `test_calculate_norm_female_safe_floor`, `test_profile_persistence_and_demo_seed`, `test_main_window_calendar_cards_and_charts_render` |
+| **FR-05** | Must | Реализовано | `TC-09` | `test_workout_crud_period_filter_and_snapshot_preservation`, `test_main_window_calendar_cards_and_charts_render` |
+| **FR-06** | Must | Реализовано | `TC-10`, `TC-11` | `test_build_period_analytics`, `test_main_window_calendar_cards_and_charts_render` |
 | **FR-07** | Must | Реализовано | `TC-12`, `TC-13`, `TC-14` | `test_exercise_crud_and_filters`, `test_workout_crud_period_filter_and_snapshot_preservation` |
 
 ---

@@ -142,8 +142,21 @@ def test_build_period_analytics() -> None:
             WorkoutEntry(None, 3, 1, "Бег", "Кардио", 10.0, 1, 0, 0.0, 30.0),
         ),
     )
+    planned_not_done = Workout(
+        id=4,
+        workout_date=d2,
+        title="Запланированная",
+        is_completed=False,
+        entries=(
+            WorkoutEntry(None, 4, 1, "Жим", "Грудь", 6.0, 3, 10, 50.0, 20.0),
+        ),
+    )
 
-    analytics = build_period_analytics([w1, w2, out_of_range], start_date=d0, end_date=d2)
+    analytics = build_period_analytics(
+        [w1, w2, out_of_range, planned_not_done],
+        start_date=d0,
+        end_date=d2,
+    )
     assert analytics.workouts_count == 2
     assert analytics.total_calories == 240.0
     assert analytics.total_duration_min == 40.0

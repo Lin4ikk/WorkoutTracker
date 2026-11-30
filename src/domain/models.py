@@ -151,6 +151,7 @@ class Workout:
     notes: str = ""
     entries: tuple[WorkoutEntry, ...] = ()
     created_at: str = ""
+    is_completed: bool = True
 
     def __post_init__(self) -> None:
         cleaned_title = self.title.strip()
@@ -162,6 +163,7 @@ class Workout:
         object.__setattr__(self, "title", cleaned_title)
         object.__setattr__(self, "notes", self.notes.strip())
         object.__setattr__(self, "entries", tuple(self.entries))
+        object.__setattr__(self, "is_completed", bool(self.is_completed))
 
     @property
     def total_calories(self) -> float:
