@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+from typing import Iterator
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS exercises (
@@ -64,19 +66,26 @@ def get_default_db_path() -> Path:
     return project_root / "data" / "workouts.db"
 
 
-def connect(db_path: Path | str) -> sqlite3.Connection:
-    """Создаёт соединение с SQLite и включает контроль внешних ключей."""
+@contextmanager
+def connect(db_path: Path | str) -> Iterator[sqlite3.Connection]:
+    """Открывает соединение с SQLite, управляет транзакцией и гарантированно закрывает его."""
     path_str = str(db_path)
     if path_str != ":memory:":
         Path(path_str).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path_str)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db(db_path: Path | str) -> None:
     """Создаёт таблицы и индексы базы данных при первом запуске."""
     with connect(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
-        conn.commit()

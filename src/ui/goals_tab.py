@@ -50,6 +50,8 @@ class GoalsTab(QWidget):
         left_card = QFrame()
         left_card.setObjectName("Card")
         left_layout = QVBoxLayout(left_card)
+        left_layout.setContentsMargins(18, 16, 18, 16)
+        left_layout.setSpacing(12)
 
         form_title = QLabel("Параметры пользователя и выбор цели")
         form_title.setObjectName("SectionTitle")
@@ -79,6 +81,7 @@ class GoalsTab(QWidget):
             self._activity_combo.addItem(label, level)
 
         form = QFormLayout()
+        form.setSpacing(10)
         form.addRow("Пол:", self._sex_combo)
         form.addRow("Возраст:", self._age_spin)
         form.addRow("Рост:", self._height_spin)
@@ -88,10 +91,16 @@ class GoalsTab(QWidget):
 
         goal_group = QGroupBox("Цель программы")
         goal_layout = QVBoxLayout(goal_group)
+        goal_layout.setSpacing(6)
         self._goal_btn_group = QButtonGroup(self)
         self._goal_radios: dict[GoalType, QRadioButton] = {}
+        goal_hints = {
+            GoalType.LOSE: "Похудеть  (−400 ккал/сут)",
+            GoalType.MAINTAIN: "Сохранить  (баланс TDEE)",
+            GoalType.GAIN: "Набрать  (+350 ккал/сут)",
+        }
         for goal in (GoalType.LOSE, GoalType.MAINTAIN, GoalType.GAIN):
-            radio = QRadioButton(GOAL_LABELS_RU[goal])
+            radio = QRadioButton(goal_hints[goal])
             self._goal_radios[goal] = radio
             self._goal_btn_group.addButton(radio)
             goal_layout.addWidget(radio)
@@ -113,15 +122,18 @@ class GoalsTab(QWidget):
         right_card = QFrame()
         right_card.setObjectName("Card")
         right_layout = QVBoxLayout(right_card)
+        right_layout.setContentsMargins(18, 16, 18, 16)
+        right_layout.setSpacing(14)
 
         result_title = QLabel("Расчёт суточной нормы и ориентира тренировок")
         result_title.setObjectName("SectionTitle")
         right_layout.addWidget(result_title)
 
         kpi_row = QHBoxLayout()
-        c_bmr, self._bmr_val = create_kpi_card("Базовый обмен (BMR)")
-        c_tdee, self._tdee_val = create_kpi_card("Поддержание (TDEE)")
-        c_target, self._target_val = create_kpi_card("Целевая норма питания")
+        kpi_row.setSpacing(10)
+        c_bmr, self._bmr_val = create_kpi_card("Базовый обмен (BMR)", accent="Blue")
+        c_tdee, self._tdee_val = create_kpi_card("Поддержание (TDEE)", accent="Purple")
+        c_target, self._target_val = create_kpi_card("Целевая норма питания", accent="Green")
         for c in (c_bmr, c_tdee, c_target):
             kpi_row.addWidget(c)
         right_layout.addLayout(kpi_row)
@@ -137,6 +149,7 @@ class GoalsTab(QWidget):
 
         progress_box = QGroupBox("Фактический расход на тренировки за последние 7 дней")
         progress_layout = QVBoxLayout(progress_box)
+        progress_layout.setSpacing(8)
         self._weekly_label = QLabel()
         self._weekly_bar = QProgressBar()
         self._weekly_bar.setRange(0, 100)
@@ -150,11 +163,13 @@ class GoalsTab(QWidget):
             "«Набрать» — профицит +350 ккал/сут."
         )
         formula_note.setWordWrap(True)
-        formula_note.setStyleSheet("color: #64748B; font-size: 12px;")
+        formula_note.setObjectName("MutedLabel")
         right_layout.addWidget(formula_note)
         right_layout.addStretch()
 
         root = QHBoxLayout(self)
+        root.setContentsMargins(6, 6, 6, 6)
+        root.setSpacing(12)
         root.addWidget(left_card, stretch=2)
         root.addWidget(right_card, stretch=3)
 

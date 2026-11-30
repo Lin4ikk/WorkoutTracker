@@ -223,8 +223,8 @@ class MuscleGroupChart(QWidget):
             )
             return
 
-        left_pad = 92.0
-        right_pad = 138.0
+        left_pad = 96.0
+        right_pad = 158.0
         top_pad = 42.0
         bottom_pad = 16.0
         plot_w = max(50.0, w - left_pad - right_pad)

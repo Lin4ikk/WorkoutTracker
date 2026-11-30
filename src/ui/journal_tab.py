@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from src.domain.models import Workout
 from src.storage.repository import WorkoutRepository
-from .widgets import create_kpi_card, from_qdate, to_qdate
+from .widgets import create_kpi_card, from_qdate, style_table, to_qdate
 from .workout_dialog import WorkoutDialog
 
 
@@ -90,10 +90,11 @@ class JournalTab(QWidget):
 
         # KPI строка за период
         kpi_row = QHBoxLayout()
-        card1, self._kpi_count = create_kpi_card("Тренировок за период")
-        card2, self._kpi_sets = create_kpi_card("Всего подходов")
-        card3, self._kpi_minutes = create_kpi_card("Суммарное время")
-        card4, self._kpi_calories = create_kpi_card("Расход калорий")
+        kpi_row.setSpacing(10)
+        card1, self._kpi_count = create_kpi_card("Тренировок за период", accent="Blue")
+        card2, self._kpi_sets = create_kpi_card("Всего подходов", accent="Purple")
+        card3, self._kpi_minutes = create_kpi_card("Суммарное время", accent="Amber")
+        card4, self._kpi_calories = create_kpi_card("Расход калорий", accent="Green")
         for card in (card1, card2, card3, card4):
             kpi_row.addWidget(card)
 
@@ -102,11 +103,11 @@ class JournalTab(QWidget):
         self._workouts_table.setHorizontalHeaderLabels(
             ["Дата", "Название тренировки", "Упражнений", "Подходов", "Время (мин)", "Расход (ккал)"]
         )
-        self._workouts_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self._workouts_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self._workouts_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self._workouts_table.setAlternatingRowColors(True)
-        self._workouts_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        style_table(self._workouts_table)
+        w_header = self._workouts_table.horizontalHeader()
+        w_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for col in (0, 2, 3, 4, 5):
+            w_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
         self._workouts_table.itemSelectionChanged.connect(self._show_selected_details)
         self._workouts_table.itemDoubleClicked.connect(lambda _item: self._edit_selected())
 
@@ -114,19 +115,23 @@ class JournalTab(QWidget):
         details_box = QFrame()
         details_box.setObjectName("Card")
         details_layout = QVBoxLayout(details_box)
+        details_layout.setContentsMargins(14, 12, 14, 12)
+        details_layout.setSpacing(8)
 
         self._detail_title = QLabel("Выберите тренировку в списке выше для просмотра подходов")
         self._detail_title.setObjectName("SectionTitle")
         self._detail_notes = QLabel("")
-        self._detail_notes.setStyleSheet("color: #475569;")
+        self._detail_notes.setObjectName("MutedLabel")
 
         self._entries_table = QTableWidget(0, 7)
         self._entries_table.setHorizontalHeaderLabels(
             ["Упражнение", "Группа мышц", "Подходы", "Повт.", "Вес (кг)", "Время (мин)", "Ккал"]
         )
-        self._entries_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self._entries_table.setAlternatingRowColors(True)
-        self._entries_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        style_table(self._entries_table)
+        e_header = self._entries_table.horizontalHeader()
+        e_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for col in range(1, 7):
+            e_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
 
         details_layout.addWidget(self._detail_title)
         details_layout.addWidget(self._detail_notes)
@@ -135,9 +140,11 @@ class JournalTab(QWidget):
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.addWidget(self._workouts_table)
         splitter.addWidget(details_box)
-        splitter.setSizes([320, 230])
+        splitter.setSizes([320, 240])
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(10)
         layout.addLayout(toolbar)
         layout.addLayout(kpi_row)
         layout.addWidget(splitter, stretch=1)

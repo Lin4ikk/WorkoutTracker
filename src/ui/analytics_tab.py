@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from src.domain.calculations import build_period_analytics
 from src.storage.repository import WorkoutRepository
 from .chart_widget import DailyCaloriesChart, MuscleGroupChart
-from .widgets import create_kpi_card, from_qdate, to_qdate
+from .widgets import create_kpi_card, from_qdate, style_table, to_qdate
 
 
 class AnalyticsTab(QWidget):
@@ -63,39 +63,47 @@ class AnalyticsTab(QWidget):
         toolbar.addStretch()
 
         kpi_row = QHBoxLayout()
-        c1, self._kpi_workouts = create_kpi_card("Тренировок")
-        c2, self._kpi_calories = create_kpi_card("Сожжено калорий")
-        c3, self._kpi_minutes = create_kpi_card("Общее время")
-        c4, self._kpi_sets = create_kpi_card("Всего подходов")
+        kpi_row.setSpacing(10)
+        c1, self._kpi_workouts = create_kpi_card("Тренировок", accent="Blue")
+        c2, self._kpi_calories = create_kpi_card("Сожжено калорий", accent="Green")
+        c3, self._kpi_minutes = create_kpi_card("Общее время", accent="Amber")
+        c4, self._kpi_sets = create_kpi_card("Всего подходов", accent="Purple")
         for c in (c1, c2, c3, c4):
             kpi_row.addWidget(c)
 
         charts_row = QHBoxLayout()
+        charts_row.setSpacing(12)
         daily_frame = QFrame()
         daily_frame.setObjectName("Card")
         daily_box = QVBoxLayout(daily_frame)
+        daily_box.setContentsMargins(10, 10, 10, 10)
         self._daily_chart = DailyCaloriesChart()
         daily_box.addWidget(self._daily_chart)
 
         muscle_frame = QFrame()
         muscle_frame.setObjectName("Card")
         muscle_box = QVBoxLayout(muscle_frame)
+        muscle_box.setContentsMargins(10, 10, 10, 10)
         self._muscle_chart = MuscleGroupChart()
         muscle_box.addWidget(self._muscle_chart)
 
-        charts_row.addWidget(daily_frame, stretch=3)
-        charts_row.addWidget(muscle_frame, stretch=2)
+        charts_row.addWidget(daily_frame, stretch=11)
+        charts_row.addWidget(muscle_frame, stretch=9)
 
         self._muscle_table = QTableWidget(0, 5)
         self._muscle_table.setHorizontalHeaderLabels(
             ["Группа мышц", "Калории (ккал)", "Доля (%)", "Подходов", "Время (мин)"]
         )
-        self._muscle_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self._muscle_table.setAlternatingRowColors(True)
-        self._muscle_table.setMaximumHeight(190)
-        self._muscle_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        style_table(self._muscle_table)
+        self._muscle_table.setMaximumHeight(200)
+        m_header = self._muscle_table.horizontalHeader()
+        m_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for col in range(1, 5):
+            m_header.setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(10)
         layout.addLayout(toolbar)
         layout.addLayout(kpi_row)
         layout.addLayout(charts_row, stretch=1)

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QComboBox,
     QHBoxLayout,
     QHeaderView,
@@ -21,6 +20,7 @@ from PySide6.QtWidgets import (
 from src.domain.models import MUSCLE_GROUPS, Exercise
 from src.storage.repository import WorkoutRepository
 from .exercise_dialog import ExerciseDialog
+from .widgets import style_table
 
 
 class ExercisesTab(QWidget):
@@ -65,19 +65,19 @@ class ExercisesTab(QWidget):
 
         self._table = QTableWidget(0, 3)
         self._table.setHorizontalHeaderLabels(["Название упражнения", "Группа мышц", "Расход (ккал/мин)"])
-        self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self._table.setAlternatingRowColors(True)
-        self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        style_table(self._table)
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self._table.itemDoubleClicked.connect(lambda _item: self._edit_selected())
 
         self._count_label = QLabel()
-        self._count_label.setStyleSheet("color: #64748B;")
+        self._count_label.setObjectName("MutedLabel")
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(10)
         layout.addLayout(toolbar)
         layout.addWidget(self._table, stretch=1)
         layout.addWidget(self._count_label)

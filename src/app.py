@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from src.storage.database import get_default_db_path
 from src.storage.repository import WorkoutRepository
 from src.ui.main_window import MainWindow
-from src.ui.styles import APP_STYLESHEET
+from src.ui.styles import apply_app_theme
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -42,8 +42,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repo.seed_demo_workouts()
 
     app = QApplication.instance() or QApplication(sys.argv)
-    app.setStyle("Fusion")
-    app.setStyleSheet(APP_STYLESHEET)
+    apply_app_theme(app)
 
     window = MainWindow(repo)
     window.show()
