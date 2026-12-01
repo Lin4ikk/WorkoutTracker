@@ -66,7 +66,7 @@ class JournalTab(QWidget):
     def __init__(self, repo: WorkoutRepository, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._repo = repo
-        self._view_mode: str = "month"  # "day" | "month" | "7d" | "all"
+        self._view_mode: str = "all"  # "day" | "month" | "7d" | "all"
         self._cards: list[WorkoutCard] = []
 
         # ---------- Левая колонка: Календарь + сводка месяца ----------
@@ -367,5 +367,5 @@ class JournalTab(QWidget):
             return
         self._repo.seed_demo_workouts()
         self._calendar.jump_to_today()
-        self._set_view_mode("month")
+        self._set_view_mode("all")
         self.workouts_changed.emit()
