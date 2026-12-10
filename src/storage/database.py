@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+import sys
 from typing import Iterator
 
 SCHEMA_SQL = """
@@ -62,9 +63,12 @@ CREATE INDEX IF NOT EXISTS idx_entries_workout ON workout_entries(workout_id);
 
 
 def get_default_db_path() -> Path:
-    """Возвращает стандартный путь к файлу базы данных (`WorkoutTracker/data/workouts.db`)."""
-    project_root = Path(__file__).resolve().parents[2]
-    return project_root / "data" / "workouts.db"
+    """Возвращает путь к БД: рядом с .exe при сборке PyInstaller или в папке проекта."""
+    if getattr(sys, "frozen", False):
+        base_dir = Path(sys.executable).resolve().parent
+    else:
+        base_dir = Path(__file__).resolve().parents[2]
+    return base_dir / "data" / "workouts.db"
 
 
 @contextmanager

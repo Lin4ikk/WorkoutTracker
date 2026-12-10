@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from pathlib import Path
+import sys
 import pytest
 
 from src.domain.models import ActivityLevel, GoalType, Sex, UserProfile, WorkoutEntry
@@ -132,3 +133,12 @@ def test_profile_persistence_and_demo_seed(tmp_path: Path) -> None:
     assert toggled.is_completed is True
     fetched_again = reloaded.get_workout(planned_today[0].id)
     assert fetched_again is not None and fetched_again.is_completed is True
+
+
+def test_default_db_path_supports_frozen_exe(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from src.storage.database import get_default_db_path
+
+    fake_exe = tmp_path / "portable" / "WorkoutTracker.exe"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(fake_exe))
+    assert get_default_db_path() == fake_exe.parent / "data" / "workouts.db"
