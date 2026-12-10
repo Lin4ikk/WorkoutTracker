@@ -16,6 +16,12 @@ data/
 *.sqlite
 *.sqlite3
 
+# PyInstaller build artifacts
+build/
+dist/
+release/
+*.spec
+
 # IDE & OS
 .vscode/
 .idea/
